@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hiried
 
-## Getting Started
+منصة توظيف: Next.js (App Router, TypeScript, Tailwind) + Supabase + Vercel.
 
-First, run the development server:
+## التشغيل محلياً
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ثم افتح http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## المتغيرات المطلوبة
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+تُوضع في `.env.local` محلياً، وفي Vercel ← Settings ← Environment Variables (أسماء فقط، بدون قيم):
 
-## Learn More
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_SITE_URL` (اختياري: رابط الموقع المنشور، يُستخدم في روابط رسائل البريد)
 
-To learn more about Next.js, take a look at the following resources:
+لا يوضع مفتاح `service_role` أو أي مفتاح سري في الكود أو في GitHub أبداً.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## قاعدة البيانات
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+كل تعديل على القاعدة ملف في مجلد `sql/`، مرقّم بالترتيب (`001_...`، `002_...`)، ويُشغَّل من Supabase ← SQL Editor.
 
-## Deploy on Vercel
+| الملف | ماذا يفعل |
+|---|---|
+| `sql/001_auth_signup.sql` | ينشئ ملف المستخدم تلقائياً عند التسجيل، وينشئ الشركة بحالة `pending`، وصلاحيات القراءة للمستخدم على بياناته فقط |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## تسجيل الدخول
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- صفحة دخول واحدة `/login` لكل الأدوار، والتوجيه بعد الدخول حسب الدور.
+- `/signup` لإنشاء حساب متقدم أو شركة. الشركة تبقى `pending` حتى يوافق الأدمن.
+- `/forgot-password` و `/reset-password` لاستعادة كلمة المرور.
+- الصفحات المحمية: `/admin` (أدمن فقط) و `/company` (شركة فقط). التحقق يتم في السيرفر (`src/lib/auth.ts`) وفي RLS.
+
+## إضافة أدمن جديد
+
+لا يمكن ترقية أي حساب لأدمن من الموقع. الطريقة الوحيدة: الشخص يسجّل حساباً عادياً ويؤكد بريده، ثم يُشغَّل في SQL Editor:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = 'admin@example.com');
+```
+
+## إعداد مطلوب في Supabase
+
+Authentication ← URL Configuration:
+
+- **Site URL**: رابط الموقع المنشور على Vercel
+- **Redirect URLs**: أضف `https://<رابط-الموقع>/auth/confirm` و `http://localhost:3000/auth/confirm`

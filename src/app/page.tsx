@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase/client';
 
 export default function Home() {
   const [jobs, setJobs] = useState<any[]>([]);
@@ -37,7 +37,7 @@ export default function Home() {
           <div className="text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Hiried</div>
           <nav className="flex gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 text-sm font-medium">
             <Link href="/admin" className="px-4 py-1.5 text-slate-600 hover:text-slate-900 rounded-lg transition-colors">أدمن</Link>
-            <Link href="/company/login" className="px-4 py-1.5 text-slate-600 hover:text-slate-900 rounded-lg transition-colors">شركة</Link>
+            <Link href="/login" className="px-4 py-1.5 text-slate-600 hover:text-slate-900 rounded-lg transition-colors">شركة</Link>
             <Link href="/" className="px-4 py-1.5 bg-white text-slate-900 shadow-sm rounded-lg">تقديم على وظيفة</Link>
           </nav>
         </div>

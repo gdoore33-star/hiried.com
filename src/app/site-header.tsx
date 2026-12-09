@@ -10,7 +10,7 @@ export function SiteHeader() {
       </Link>
       <nav className="flex items-center gap-4 text-base sm:gap-8">
         <Link href="/#jobs" className="hidden text-ink hover:text-violet sm:inline">الوظائف</Link>
-        <Link href="/signup" className="hidden text-ink hover:text-violet sm:inline">للشركات</Link>
+        <Link href="/company/request" className="hidden text-ink hover:text-violet sm:inline">للشركات</Link>
         <Link href="/login" className="rounded-full bg-ink px-6 py-3 font-bold text-sky hover:bg-[#2A2550]">
           تسجيل الدخول
         </Link>

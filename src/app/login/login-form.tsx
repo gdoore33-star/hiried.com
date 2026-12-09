@@ -38,6 +38,9 @@ export function LoginForm({ withParams = false }: { withParams?: boolean }) {
         <Link href="/forgot-password" className="text-muted hover:text-ink">نسيت كلمة المرور؟</Link>
         <Link href="/signup" className="text-violet hover:text-violet-dark">إنشاء حساب جديد</Link>
       </div>
+      <p className="text-center text-sm text-muted">
+        شركة؟ <Link href="/company/login" className="text-violet hover:text-violet-dark">ادخلوا بالكود</Link>
+      </p>
     </form>
   );
 }

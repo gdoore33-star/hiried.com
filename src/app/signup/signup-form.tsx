@@ -1,51 +1,26 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import Link from 'next/link';
 import { signup, type FormState } from '@/app/auth/actions';
 import { Field, FormMessage, buttonClass, inputClass } from '@/app/auth/ui';
 
 export function SignupForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(signup, undefined);
-  const [type, setType] = useState<'applicant' | 'company'>('applicant');
 
   if (state?.message) {
     return (
       <div className="space-y-4 text-center">
         <FormMessage message={state.message} />
-        <Link href="/login" className="text-violet hover:text-violet-dark text-sm">الذهاب لتسجيل الدخول</Link>
+        <Link href="/login" className="text-sm text-violet hover:text-violet-dark">الذهاب لتسجيل الدخول</Link>
       </div>
     );
   }
 
-  const tab = (value: 'applicant' | 'company', label: string) => (
-    <button
-      type="button"
-      onClick={() => setType(value)}
-      aria-pressed={type === value}
-      className={`flex-1 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
-        type === value ? 'bg-violet text-white' : 'text-muted hover:text-ink'
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <form action={action} className="space-y-4">
-      <div className="flex gap-1 bg-mist border border-line p-1 rounded-xl">
-        {tab('applicant', 'متقدم على وظيفة')}
-        {tab('company', 'شركة')}
-      </div>
-      <input type="hidden" name="account_type" value={type} />
-
-      <Field label={type === 'company' ? 'اسم المسؤول' : 'الاسم الكامل'}>
+      <Field label="الاسم الكامل">
         <input name="full_name" required maxLength={100} autoComplete="name" className={inputClass} />
       </Field>
-      {type === 'company' && (
-        <Field label="اسم الشركة">
-          <input name="company_name" required maxLength={150} autoComplete="organization" className={inputClass} />
-        </Field>
-      )}
       <Field label="البريد الإلكتروني">
         <input name="email" type="email" required autoComplete="email" dir="ltr" className={inputClass} />
       </Field>
@@ -55,17 +30,15 @@ export function SignupForm() {
       <Field label="تأكيد كلمة المرور">
         <input name="confirm_password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" className={inputClass} />
       </Field>
-
-      {type === 'company' && (
-        <p className="text-xs text-muted">حساب الشركة يُراجع من الإدارة، ولا يمكن نشر وظائف قبل الموافقة.</p>
-      )}
-
       <FormMessage error={state?.error} />
       <button type="submit" disabled={pending} className={buttonClass}>
         {pending ? 'جاري الإنشاء...' : 'إنشاء الحساب'}
       </button>
-      <p className="text-sm text-center text-muted">
+      <p className="text-center text-sm text-muted">
         عندك حساب؟ <Link href="/login" className="text-violet hover:text-violet-dark">سجّل الدخول</Link>
+      </p>
+      <p className="text-center text-sm text-muted">
+        شركة؟ <Link href="/company/request" className="text-violet hover:text-violet-dark">اطلبوا تعاقد</Link> أو <Link href="/company/login" className="text-violet hover:text-violet-dark">ادخلوا بالكود</Link>
       </p>
     </form>
   );

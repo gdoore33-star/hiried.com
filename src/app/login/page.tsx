@@ -5,7 +5,7 @@ import { LoginForm } from './login-form';
 
 export default function LoginPage() {
   return (
-    <AuthShell title="تسجيل الدخول" subtitle="للمتقدمين والشركات والإدارة">
+    <AuthShell title="تسجيل الدخول" subtitle="للمتقدمين على الوظائف">
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>

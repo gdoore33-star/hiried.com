@@ -49,15 +49,12 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 }
 
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
-  const accountType = text(formData, 'account_type') === 'company' ? 'company' : 'applicant';
   const fullName = text(formData, 'full_name', 100);
-  const companyName = text(formData, 'company_name', 150);
   const email = text(formData, 'email').toLowerCase();
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm_password') ?? '');
 
   if (fullName.length < 2) return { error: 'أدخل الاسم الكامل.' };
-  if (accountType === 'company' && companyName.length < 2) return { error: 'أدخل اسم الشركة.' };
   if (!EMAIL_RE.test(email)) return { error: 'البريد الإلكتروني غير صحيح.' };
   if (password.length < MIN_PASSWORD) {
     return { error: `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.` };
@@ -67,19 +64,14 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   const supabase = await createClient();
   const origin = await siteOrigin();
 
-  // The role is NOT taken from here as-is: the database trigger
-  // (sql/001_auth_signup.sql) only accepts 'applicant' or 'company',
-  // and creates the company as 'pending'. Admin is never set from the site.
+  // Everyone who signs up here is an applicant (sql/002 trigger).
+  // Companies get their account from the admins, with a code.
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       emailRedirectTo: `${origin}/auth/confirm`,
-      data: {
-        account_type: accountType,
-        full_name: fullName,
-        company_name: accountType === 'company' ? companyName : null,
-      },
+      data: { full_name: fullName },
     },
   });
 

@@ -34,14 +34,16 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
 
   const path = request.nextUrl.pathname;
-  const isPublic = path === '/company/login'; // old link, redirects to /login
+  const isPublic = ['/company/login', '/company/request', '/admin/login'].includes(path);
   const isProtected = !isPublic && PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(p + '/'));
 
   if (!signedIn && isProtected) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
+    const isAdmin = path === '/admin' || path.startsWith('/admin/');
+    const isCompany = path === '/company' || path.startsWith('/company/');
+    url.pathname = isAdmin ? '/admin/login' : isCompany ? '/company/login' : '/login';
     url.search = '';
-    url.searchParams.set('next', path);
+    if (!isAdmin && !isCompany) url.searchParams.set('next', path);
     const redirect = NextResponse.redirect(url);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;

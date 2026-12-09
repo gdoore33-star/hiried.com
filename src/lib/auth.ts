@@ -31,7 +31,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 // Use at the top of any protected page or Server Action.
 export async function requireRole(...allowed: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) {
+    redirect(allowed.includes('admin') ? '/admin/login' : allowed.includes('company') ? '/company/login' : '/login');
+  }
   if (!allowed.includes(user.role)) redirect(homeFor(user.role));
   return user;
 }

@@ -5,7 +5,7 @@ import { SignupForm } from './signup-form';
 
 export default function SignupPage() {
   return (
-    <AuthShell title="إنشاء حساب" subtitle="اختر نوع الحساب">
+    <AuthShell title="إنشاء حساب" subtitle="حساب متقدم على الوظائف">
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>

@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
           {pending ? 'جاري الإرسال...' : 'إرسال الرابط'}
         </button>
         <p className="text-sm text-center">
-          <Link href="/login" className="text-slate-400 hover:text-white">العودة لتسجيل الدخول</Link>
+          <Link href="/login" className="text-muted hover:text-ink">العودة لتسجيل الدخول</Link>
         </p>
       </form>
     </AuthShell>

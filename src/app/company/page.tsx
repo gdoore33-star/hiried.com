@@ -25,7 +25,7 @@ async function CompanyHome() {
   return (
     <div className="space-y-4 text-center">
       <p className="text-lg font-semibold">{company?.name ?? 'شركتك'}</p>
-      <p className="text-slate-300 text-sm">{STATUS_TEXT[status] ?? STATUS_TEXT.pending}</p>
+      <p className="text-muted text-sm">{STATUS_TEXT[status] ?? STATUS_TEXT.pending}</p>
       <SignOutButton />
     </div>
   );
@@ -34,7 +34,7 @@ async function CompanyHome() {
 export default function CompanyPage() {
   return (
     <AuthShell title="لوحة الشركة">
-      <Suspense fallback={<p className="text-center text-slate-400 text-sm">جاري التحميل...</p>}>
+      <Suspense fallback={<p className="text-center text-muted text-sm">جاري التحميل...</p>}>
         <CompanyHome />
       </Suspense>
     </AuthShell>

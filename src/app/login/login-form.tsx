@@ -35,8 +35,8 @@ export function LoginForm({ withParams = false }: { withParams?: boolean }) {
         {pending ? 'جاري الدخول...' : 'تسجيل الدخول'}
       </button>
       <div className="flex justify-between text-sm">
-        <Link href="/forgot-password" className="text-slate-400 hover:text-white">نسيت كلمة المرور؟</Link>
-        <Link href="/signup" className="text-blue-400 hover:text-blue-300">إنشاء حساب جديد</Link>
+        <Link href="/forgot-password" className="text-muted hover:text-ink">نسيت كلمة المرور؟</Link>
+        <Link href="/signup" className="text-violet hover:text-violet-dark">إنشاء حساب جديد</Link>
       </div>
     </form>
   );

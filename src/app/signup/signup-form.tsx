@@ -12,7 +12,7 @@ export function SignupForm() {
     return (
       <div className="space-y-4 text-center">
         <FormMessage message={state.message} />
-        <Link href="/login" className="text-blue-400 hover:text-blue-300 text-sm">الذهاب لتسجيل الدخول</Link>
+        <Link href="/login" className="text-violet hover:text-violet-dark text-sm">الذهاب لتسجيل الدخول</Link>
       </div>
     );
   }
@@ -23,7 +23,7 @@ export function SignupForm() {
       onClick={() => setType(value)}
       aria-pressed={type === value}
       className={`flex-1 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
-        type === value ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+        type === value ? 'bg-violet text-white' : 'text-muted hover:text-ink'
       }`}
     >
       {label}
@@ -32,7 +32,7 @@ export function SignupForm() {
 
   return (
     <form action={action} className="space-y-4">
-      <div className="flex gap-1 bg-slate-950 border border-slate-800 p-1 rounded-xl">
+      <div className="flex gap-1 bg-mist border border-line p-1 rounded-xl">
         {tab('applicant', 'متقدم على وظيفة')}
         {tab('company', 'شركة')}
       </div>
@@ -57,15 +57,15 @@ export function SignupForm() {
       </Field>
 
       {type === 'company' && (
-        <p className="text-xs text-slate-400">حساب الشركة يُراجع من الإدارة، ولا يمكن نشر وظائف قبل الموافقة.</p>
+        <p className="text-xs text-muted">حساب الشركة يُراجع من الإدارة، ولا يمكن نشر وظائف قبل الموافقة.</p>
       )}
 
       <FormMessage error={state?.error} />
       <button type="submit" disabled={pending} className={buttonClass}>
         {pending ? 'جاري الإنشاء...' : 'إنشاء الحساب'}
       </button>
-      <p className="text-sm text-center text-slate-400">
-        عندك حساب؟ <Link href="/login" className="text-blue-400 hover:text-blue-300">سجّل الدخول</Link>
+      <p className="text-sm text-center text-muted">
+        عندك حساب؟ <Link href="/login" className="text-violet hover:text-violet-dark">سجّل الدخول</Link>
       </p>
     </form>
   );

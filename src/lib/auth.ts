@@ -45,7 +45,7 @@ export function homeFor(role: Role): string {
     case 'company':
       return '/company';
     default:
-      return '/';
+      return '/account';
   }
 }
 

@@ -66,7 +66,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
 
   // Everyone who signs up here is an applicant (sql/002 trigger).
   // Companies get their account from the admins, with a code.
-  const { error } = await supabase.auth.signUp({
+  const { data: signUpData, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -82,6 +82,9 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     }
     return { error: 'تعذر إنشاء الحساب. حاول مرة أخرى.' };
   }
+
+  // Email confirmation off → signed in already: go straight to the account.
+  if (signUpData.session) redirect('/account');
 
   return {
     message:

@@ -3,12 +3,15 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { SiteHeader, BoldShapes } from './site-header';
 import { ApplyModal } from './apply-modal';
+import { useViewer } from '@/lib/use-viewer';
 
 type Job = {
   id: string;
   title: string;
   description: string | null;
-  companies: { name: string } | null;
+  city?: string | null;
+  job_type?: string | null;
+  companies: { name: string; logo_url?: string | null } | null;
 };
 
 // Card looks cycle through the three accent styles of the design.
@@ -22,11 +25,13 @@ export default function Home() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const { role } = useViewer();
+  const canApply = !role || role === 'applicant';
 
   useEffect(() => {
     supabase
       .from('jobs')
-      .select('id, title, description, companies(name)')
+      .select('id, title, description, city, job_type, companies(name, logo_url)')
       .eq('is_open', true)
       .then(({ data }) => {
         setJobs((data as unknown as Job[]) ?? []);
@@ -56,7 +61,11 @@ export default function Home() {
           <span className="text-violet">تبدأ من هنا</span>
         </h1>
         <p className="mb-9 mt-6 text-lg leading-relaxed text-muted sm:text-xl">
-          قدّم بضغطة، وتابع طلبك خطوة بخطوة، وسوّ سيرتك الذاتية باحتراف.
+          {role === 'company'
+            ? 'انشروا وظائفكم واستقبلوا المتقدمين وسيرهم الذاتية من لوحة الشركة.'
+            : role === 'admin'
+              ? 'هذي الواجهة العامة للموقع كما يشوفها الزوار.'
+              : 'قدّم بضغطة، وتابع طلبك خطوة بخطوة، وسوّ سيرتك الذاتية باحتراف.'}
         </p>
         <form
           role="search"
@@ -93,15 +102,27 @@ export default function Home() {
             const s = CARD_STYLES[i % CARD_STYLES.length];
             return (
               <article key={job.id} className={`flex flex-col gap-3.5 rounded-[28px] p-7 ${s.card}`}>
-                <h3 className="text-2xl font-bold leading-snug">{job.title}</h3>
-                {job.companies?.name && <p className={`text-[15px] ${s.meta}`}>{job.companies.name}</p>}
+                <div className="flex items-center gap-3">
+                  {job.companies?.logo_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={job.companies.logo_url} alt="" className="h-12 w-12 rounded-2xl bg-white object-contain p-1" />
+                  )}
+                  <h3 className="text-2xl font-bold leading-snug">{job.title}</h3>
+                </div>
+                {(job.companies?.name || job.city || job.job_type) && (
+                  <p className={`text-[15px] ${s.meta}`}>
+                    {[job.companies?.name, job.city, job.job_type].filter(Boolean).join(' · ')}
+                  </p>
+                )}
                 {job.description && <p className={`line-clamp-3 text-[15px] leading-relaxed ${s.meta}`}>{job.description}</p>}
-                <button
-                  onClick={() => setSelectedJob(job)}
-                  className={`mt-2 self-start rounded-full px-6 py-3 text-[15px] font-bold transition-colors ${s.btn}`}
-                >
-                  قدّم الآن
-                </button>
+                {canApply && (
+                  <button
+                    onClick={() => setSelectedJob(job)}
+                    className={`mt-2 self-start rounded-full px-6 py-3 text-[15px] font-bold transition-colors ${s.btn}`}
+                  >
+                    قدّم الآن
+                  </button>
+                )}
               </article>
             );
           })}

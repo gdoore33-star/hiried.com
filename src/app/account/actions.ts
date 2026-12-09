@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth';
 import { cleanCv } from '@/lib/cv';
+import { isOwnStorageUrl } from '@/lib/storage-url';
 
 export type SaveState = { error?: string } | undefined;
 export type ApplyState = { error?: string; done?: boolean; needsLogin?: boolean; needsCv?: boolean } | undefined;
@@ -25,7 +26,7 @@ export async function saveCv(_prev: SaveState, formData: FormData): Promise<Save
   const supabase = await createClient();
   const { error } = await supabase
     .from('cvs')
-    .upsert({ user_id: user.id, ...cv, updated_at: new Date().toISOString() });
+    .upsert({ user_id: user.id, ...cv, email: user.email, updated_at: new Date().toISOString() });
   if (error) return { error: 'تعذر حفظ السيرة. حاول مرة أخرى.' };
 
   redirect('/account/cv');
@@ -41,6 +42,11 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
   const user = userData.user;
   if (!user) return { needsLogin: true };
 
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  if (profile?.role && profile.role !== 'applicant') {
+    return { error: 'التقديم على الوظائف للمتقدمين بس. حسابك حساب شركة أو أدمن.' };
+  }
+
   const { data: cv } = await supabase.from('cvs').select('user_id').eq('user_id', user.id).maybeSingle();
   if (!cv) return { needsCv: true };
 
@@ -54,4 +60,12 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
     return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
   }
   return { done: true };
+}
+
+export async function saveAvatar(url: string): Promise<{ error?: string }> {
+  const user = await requireRole('applicant');
+  if (!isOwnStorageUrl(url, 'avatars', user.id)) return { error: 'رابط الصورة غير صالح.' };
+  const supabase = await createClient();
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+  return error ? { error: 'تعذر حفظ الصورة.' } : {};
 }

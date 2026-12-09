@@ -1,30 +1,24 @@
 import { Suspense } from 'react';
-import { requireRole } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
-import { AuthShell } from '@/app/auth/ui';
-import { SignOutButton } from '@/app/auth/signout-button';
+import Link from 'next/link';
+import { getMyCompany, JOB_TYPES } from '@/lib/company';
 import { nowMs } from '@/lib/codes';
+import { SignOutButton } from '@/app/auth/signout-button';
+import { PhotoUpload } from '@/app/photo-upload';
+import { saveLogo, toggleJob } from './actions';
+import { NewJobForm } from './job-forms';
+import { CompanyShell, card } from './ui';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-async function CompanyHome() {
-  const user = await requireRole('company');
-  const supabase = await createClient();
-  const { data: company } = await supabase
-    .from('companies')
-    .select('name, status, access_expires_at')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+type JobRow = { id: string; title: string; city: string | null; job_type: string | null; is_open: boolean; created_at: string };
 
-  const expires = company?.access_expires_at ? new Date(company.access_expires_at) : null;
-  const msLeft = expires ? expires.getTime() - nowMs() : -1;
-  const daysLeft = Math.ceil(msLeft / DAY);
-  const active = company?.status === 'approved' && msLeft > 0;
+async function Dashboard() {
+  const { supabase, company, active } = await getMyCompany();
 
-  if (!active) {
+  if (!company || !active) {
     return (
-      <div className="space-y-4 text-center">
-        <p className="text-lg font-bold">{company?.name ?? 'حساب الشركة'}</p>
+      <div className={`${card} mx-auto max-w-lg space-y-4 text-center`}>
+        <p className="text-xl font-bold">{company?.name ?? 'حساب الشركة'}</p>
         <p className="text-muted">
           {company?.status === 'suspended'
             ? 'تم إيقاف حساب الشركة. تواصلوا مع إدارة Hiried.'
@@ -35,28 +29,97 @@ async function CompanyHome() {
     );
   }
 
+  const [{ data: jobsData }, { data: appsData }] = await Promise.all([
+    supabase.from('jobs').select('id, title, city, job_type, is_open, created_at').eq('company_id', company.id).order('created_at', { ascending: false }),
+    supabase.from('applications').select('job_id'),
+  ]);
+  const jobs = (jobsData ?? []) as JobRow[];
+  const counts = new Map<string, number>();
+  for (const a of appsData ?? []) counts.set(a.job_id, (counts.get(a.job_id) ?? 0) + 1);
+  const totalApps = [...counts.values()].reduce((x, y) => x + y, 0);
+
+  const daysLeft = Math.ceil((new Date(company.access_expires_at!).getTime() - nowMs()) / DAY);
+  const expiry = new Date(company.access_expires_at!).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+
   return (
-    <div className="space-y-5 text-center">
-      <p className="text-2xl font-bold">{company?.name}</p>
-      <div className={`rounded-2xl p-4 ${daysLeft <= 7 ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-mist text-ink'}`}>
-        <p className="text-sm">العقد ساري لين</p>
-        <p className="mt-1 text-lg font-bold">
-          {expires!.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })}
-        </p>
-        <p className="mt-1 text-sm">{daysLeft <= 7 ? `باقي ${daysLeft} أيام، تواصلوا معنا للتجديد` : `باقي ${daysLeft} يوم`}</p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-4xl font-bold">{company.name}</h1>
+            <p className="mt-1 text-muted">لوحة الشركة</p>
+          </div>
+        </div>
+        <SignOutButton />
       </div>
-      <p className="text-sm text-muted">لوحة الشركة الكاملة (نشر الوظائف والمتقدمين والمقابلات) قيد التطوير.</p>
-      <SignOutButton />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className={card}>
+          <p className="text-sm text-muted">وظائف منشورة</p>
+          <p className="mt-1 text-4xl font-bold">{jobs.filter((j) => j.is_open).length.toLocaleString('ar-SA')}</p>
+        </div>
+        <div className={card}>
+          <p className="text-sm text-muted">إجمالي المتقدمين</p>
+          <p className="mt-1 text-4xl font-bold">{totalApps.toLocaleString('ar-SA')}</p>
+        </div>
+        <div className={`${card} ${daysLeft <= 7 ? 'border-[#FCD34D] bg-[#FEF3C7]' : ''}`}>
+          <p className="text-sm text-muted">العقد ساري لين</p>
+          <p className="mt-1 text-lg font-bold">{expiry}</p>
+          <p className="text-sm text-muted">باقي {daysLeft.toLocaleString('ar-SA')} يوم</p>
+        </div>
+      </div>
+
+      <section className={card}>
+        <h2 className="mb-4 text-xl font-bold">شعار الشركة</h2>
+        <PhotoUpload bucket="logos" current={company.logo_url} label="الشعار" save={saveLogo} round={false} />
+        <p className="mt-2 text-sm text-muted">يطلع جنب وظائفكم في الموقع.</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-4 text-xl font-bold">انشروا وظيفة جديدة</h2>
+        <NewJobForm types={JOB_TYPES} />
+      </section>
+
+      <section className={card}>
+        <h2 className="mb-2 text-xl font-bold">وظائفكم</h2>
+        {jobs.length === 0 && <p className="py-4 text-muted">ما نشرتوا أي وظيفة للحين.</p>}
+        <ul className="divide-y divide-line">
+          {jobs.map((j) => (
+            <li key={j.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{j.title}</p>
+                <p className="text-sm text-muted">{[j.city, j.job_type].filter(Boolean).join(' · ') || '—'}</p>
+                <div className="mt-1.5 flex flex-wrap gap-2 text-sm">
+                  <span className={`rounded-full px-3 py-1 ${j.is_open ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-mist text-muted'}`}>
+                    {j.is_open ? 'منشورة' : 'مغلقة'}
+                  </span>
+                  <span className="rounded-full bg-sky px-3 py-1 text-sky-ink">{(counts.get(j.id) ?? 0).toLocaleString('ar-SA')} متقدم</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/company/jobs/${j.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">المتقدمين والتعديل</Link>
+                <form action={toggleJob}>
+                  <input type="hidden" name="job_id" value={j.id} />
+                  <input type="hidden" name="open" value={j.is_open ? '0' : '1'} />
+                  <button type="submit" className="rounded-full border border-line px-5 py-2.5 text-sm font-medium hover:border-violet">
+                    {j.is_open ? 'أغلق الوظيفة' : 'أعد نشرها'}
+                  </button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
 
 export default function CompanyPage() {
   return (
-    <AuthShell title="لوحة الشركة">
-      <Suspense fallback={<p className="text-center text-sm text-muted">جاري التحميل...</p>}>
-        <CompanyHome />
+    <CompanyShell>
+      <Suspense fallback={<p className="text-muted">جاري التحميل...</p>}>
+        <Dashboard />
       </Suspense>
-    </AuthShell>
+    </CompanyShell>
   );
 }

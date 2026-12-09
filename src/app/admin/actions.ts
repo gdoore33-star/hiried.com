@@ -7,7 +7,7 @@ import { addDays, generateCode, hashCode } from '@/lib/codes';
 
 export type AdminState = { error?: string; message?: string; code?: string; companyName?: string } | undefined;
 
-const ALLOWED_DAYS = [7, 30, 90, 180, 365];
+const ALLOWED_DAYS = [30, 90, 180, 365];
 
 function days(formData: FormData): number | null {
   const n = Number(formData.get('days'));

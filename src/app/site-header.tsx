@@ -1,15 +1,12 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase/client';
+import { HOME_FOR, useViewer } from '@/lib/use-viewer';
 
 // Shared top bar for the public site. No admin link: the admin panel
 // lives on its own address.
 export function SiteHeader() {
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
-  }, []);
+  const { role } = useViewer();
+  const home = role ? HOME_FOR[role] : { href: '/login', label: 'تسجيل الدخول' };
 
   return (
     <header className="relative z-10 flex items-center justify-between px-6 py-6 sm:px-16">
@@ -18,9 +15,9 @@ export function SiteHeader() {
       </Link>
       <nav className="flex items-center gap-4 text-base sm:gap-8">
         <Link href="/#jobs" className="hidden text-ink hover:text-violet sm:inline">الوظائف</Link>
-        <Link href="/company/request" className="hidden text-ink hover:text-violet sm:inline">للشركات</Link>
-        <Link href={signedIn ? '/account' : '/login'} className="rounded-full bg-ink px-6 py-3 font-bold text-sky hover:bg-[#2A2550]">
-          {signedIn ? 'حسابي' : 'تسجيل الدخول'}
+        {!role && <Link href="/company/request" className="hidden text-ink hover:text-violet sm:inline">للشركات</Link>}
+        <Link href={home.href} className="rounded-full bg-ink px-6 py-3 font-bold text-sky hover:bg-[#2A2550]">
+          {home.label}
         </Link>
       </nav>
     </header>

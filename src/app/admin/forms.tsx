@@ -10,11 +10,10 @@ import {
 } from './actions';
 
 const PERIODS = [
+  { days: 90, label: '٣ شهور (تجريبي)' },
   { days: 30, label: 'شهر' },
-  { days: 90, label: '٣ شهور' },
   { days: 180, label: '٦ شهور' },
   { days: 365, label: 'سنة' },
-  { days: 7, label: 'أسبوع (تجربة)' },
 ];
 
 const selectClass = 'min-h-[44px] rounded-[10px] border border-[#DDE0EA] bg-white px-3 text-sm';
@@ -72,7 +71,7 @@ export function RequestRow({ id, name, email, date }: { id: string; name: string
           <form action={action} className="flex items-center gap-2">
             <input type="hidden" name="request_id" value={id} />
             <label className="sr-only" htmlFor={`days-${id}`}>مدة العقد</label>
-            <select id={`days-${id}`} name="days" defaultValue="30" className={selectClass}>
+            <select id={`days-${id}`} name="days" defaultValue="90" className={selectClass}>
               {PERIODS.map((p) => <option key={p.days} value={p.days}>{p.label}</option>)}
             </select>
             <button type="submit" disabled={pending} className={primaryBtn}>{pending ? '...' : 'موافقة + كود'}</button>
@@ -97,7 +96,7 @@ export function CompanyActions({ id, suspended }: { id: string; suspended: boole
         <form action={extend} className="flex items-center gap-2">
           <input type="hidden" name="company_id" value={id} />
           <label className="sr-only" htmlFor={`ext-${id}`}>مدة التمديد</label>
-          <select id={`ext-${id}`} name="days" defaultValue="30" className={selectClass}>
+          <select id={`ext-${id}`} name="days" defaultValue="90" className={selectClass}>
             {PERIODS.map((p) => <option key={p.days} value={p.days}>{p.label}</option>)}
           </select>
           <button type="submit" disabled={extending} className="min-h-[44px] rounded-[10px] bg-[#EEF2FF] px-4 text-sm text-[#3730A3] hover:bg-[#E0E7FF]">تمديد</button>

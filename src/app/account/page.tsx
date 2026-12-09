@@ -4,6 +4,8 @@ import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SignOutButton } from '@/app/auth/signout-button';
+import { PhotoUpload } from '@/app/photo-upload';
+import { saveAvatar } from './actions';
 
 const STATUS: Record<string, { text: string; cls: string }> = {
   received: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
@@ -28,13 +30,14 @@ async function AccountHome() {
   const user = await requireRole('applicant');
   const supabase = await createClient();
 
-  const [{ data: cv }, { data: apps }] = await Promise.all([
+  const [{ data: cv }, { data: apps }, { data: profile }] = await Promise.all([
     supabase.from('cvs').select('full_name, headline, updated_at').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('applications')
       .select('id, status, created_at, jobs(title, companies(name))')
       .eq('applicant_id', user.id)
       .order('created_at', { ascending: false }),
+    supabase.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle(),
   ]);
   const applications = (apps ?? []) as unknown as AppRow[];
 
@@ -47,6 +50,8 @@ async function AccountHome() {
         </div>
         <SignOutButton />
       </div>
+
+      <PhotoUpload bucket="avatars" current={profile?.avatar_url ?? null} label="صورتك الشخصية" save={saveAvatar} />
 
       <section className="rounded-[28px] bg-violet p-7 text-white">
         <h2 className="text-2xl font-bold">سيرتك الذاتية</h2>

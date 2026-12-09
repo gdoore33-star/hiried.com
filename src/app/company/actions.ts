@@ -1,6 +1,9 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { getMyCompany } from '@/lib/company';
+import { isOwnStorageUrl } from '@/lib/storage-url';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin';
 import { hashCode, normalizeCode } from '@/lib/codes';
@@ -27,7 +30,7 @@ export async function requestContract(_prev: FormState, formData: FormData): Pro
   if (error) return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
 
   return {
-    message: 'وصلنا طلبكم! بنراجعه ونرسل لكم كود الدخول على إيميل الشركة بعد الموافقة.',
+    message: 'وصلنا طلبكم! بيتم الرد عليكم خلال ١٠ دقائق على إيميل الشركة، ومعه كود الدخول بعد الموافقة.',
   };
 }
 
@@ -65,4 +68,73 @@ export async function loginWithCode(_prev: FormState, formData: FormData): Promi
   if (error) return fail();
 
   redirect('/company');
+}
+
+// ---------------------------------------------------------------------------
+// Company dashboard (signed-in company with an active contract)
+// ---------------------------------------------------------------------------
+
+export type JobState = { error?: string; message?: string } | undefined;
+
+function jobFields(formData: FormData) {
+  return {
+    title: text(formData, 'title', 120),
+    description: text(formData, 'description', 4000),
+    city: text(formData, 'city', 60) || null,
+    job_type: text(formData, 'job_type', 40) || null,
+  };
+}
+
+export async function createJob(_prev: JobState, formData: FormData): Promise<JobState> {
+  const { supabase, company, active } = await getMyCompany();
+  if (!company || !active) return { error: 'عقد الشركة غير فعّال.' };
+  const f = jobFields(formData);
+  if (f.title.length < 3) return { error: 'اكتبوا المسمى الوظيفي.' };
+  if (f.description.length < 20) return { error: 'اكتبوا وصف للوظيفة (٢٠ حرف على الأقل).' };
+
+  const { error } = await supabase.from('jobs').insert({ ...f, company_id: company.id, is_open: true });
+  if (error) return { error: 'تعذر نشر الوظيفة. حاولوا مرة أخرى.' };
+  revalidatePath('/company');
+  return { message: 'تم نشر الوظيفة، وصارت تطلع في الموقع.' };
+}
+
+export async function updateJob(_prev: JobState, formData: FormData): Promise<JobState> {
+  const { supabase, company, active } = await getMyCompany();
+  if (!company || !active) return { error: 'عقد الشركة غير فعّال.' };
+  const id = text(formData, 'job_id', 64);
+  const f = jobFields(formData);
+  if (f.title.length < 3) return { error: 'اكتبوا المسمى الوظيفي.' };
+  const { error } = await supabase.from('jobs').update(f).eq('id', id).eq('company_id', company.id);
+  if (error) return { error: 'تعذر الحفظ.' };
+  revalidatePath(`/company/jobs/${id}`);
+  return { message: 'تم الحفظ.' };
+}
+
+export async function toggleJob(formData: FormData): Promise<void> {
+  const { supabase, company, active } = await getMyCompany();
+  if (!company || !active) return;
+  const id = text(formData, 'job_id', 64);
+  const open = formData.get('open') === '1';
+  await supabase.from('jobs').update({ is_open: open }).eq('id', id).eq('company_id', company.id);
+  revalidatePath('/company');
+  revalidatePath(`/company/jobs/${id}`);
+}
+
+export async function setApplicationStatus(formData: FormData): Promise<void> {
+  const { supabase, company, active } = await getMyCompany();
+  if (!company || !active) return;
+  const appId = text(formData, 'application_id', 64);
+  const status = text(formData, 'status', 40);
+  const { data: allowed } = await supabase.rpc('application_statuses');
+  if (!Array.isArray(allowed) || !allowed.includes(status)) return;
+  await supabase.from('applications').update({ status }).eq('id', appId); // RLS: only this company's jobs
+  revalidatePath('/company', 'layout');
+}
+
+export async function saveLogo(url: string): Promise<{ error?: string }> {
+  const { user, supabase, company } = await getMyCompany();
+  if (!company) return { error: 'الشركة غير موجودة.' };
+  if (!isOwnStorageUrl(url, 'logos', user.id)) return { error: 'رابط الشعار غير صالح.' };
+  const { error } = await supabase.from('companies').update({ logo_url: url }).eq('id', company.id);
+  return error ? { error: 'تعذر حفظ الشعار.' } : {};
 }

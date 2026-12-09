@@ -36,10 +36,16 @@ export default function Home() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [formData, setFormData] = useState({ email: '', phone: '', nationalId: '', nationality: '' });
 
+  const [submitted, setSubmitted] = useState(false);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert(`شكراً لك! تم تقديم طلبك بنجاح على وظيفة: ${selectedJob?.title}`);
+    setSubmitted(true);
+  };
+
+  const closeModal = () => {
     setSelectedJob(null);
+    setSubmitted(false);
     setFormData({ email: '', phone: '', nationalId: '', nationality: '' });
   };
 
@@ -121,10 +127,24 @@ export default function Home() {
       {selectedJob && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm">
           <div role="dialog" aria-modal="true" aria-labelledby="apply-title" className="w-full max-w-lg space-y-6 rounded-[28px] border border-line bg-paper p-8 text-ink">
-            <div className="flex items-center justify-between border-b border-line pb-4">
+            <div className={`flex items-center justify-between border-b border-line pb-4 ${submitted ? 'hidden' : ''}`}>
               <h3 id="apply-title" className="text-xl font-bold">التقديم على: <span className="text-violet">{selectedJob.title}</span></h3>
-              <button onClick={() => setSelectedJob(null)} aria-label="إغلاق" className="text-2xl text-muted hover:text-ink">✕</button>
+              <button onClick={closeModal} aria-label="إغلاق" className="text-2xl text-muted hover:text-ink">✕</button>
             </div>
+            {submitted ? (
+              <div className="space-y-5 py-4 text-center">
+                <div aria-hidden="true" className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-sky">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#14112B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <h4 className="text-2xl font-bold">شكراً على تقديمك!</h4>
+                <p className="leading-relaxed text-muted">
+                  وصلنا طلبك على وظيفة <span className="font-bold text-violet">{selectedJob.title}</span>.
+                  <br />
+                  قبل موعد المقابلة المرئية بنص ساعة بتوصلك رسالة تذكير.
+                </p>
+                <button type="button" onClick={closeModal} className="rounded-full bg-violet px-8 py-3 font-bold text-white hover:bg-violet-dark">تمام</button>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <label className="block space-y-1.5">
                 <span className="text-sm text-muted">البريد الإلكتروني</span>
@@ -144,9 +164,10 @@ export default function Home() {
               </label>
               <div className="flex gap-3 pt-4">
                 <button type="submit" className="flex-1 rounded-full bg-violet py-3 font-bold text-white hover:bg-violet-dark">تأكيد وإرسال الطلب</button>
-                <button type="button" onClick={() => setSelectedJob(null)} className="rounded-full bg-mist px-6 py-3 font-medium text-ink hover:bg-line">إلغاء</button>
+                <button type="button" onClick={closeModal} className="rounded-full bg-mist px-6 py-3 font-medium text-ink hover:bg-line">إلغاء</button>
               </div>
             </form>
+            )}
           </div>
         </div>
       )}

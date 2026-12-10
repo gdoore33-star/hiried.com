@@ -7,6 +7,7 @@ import { isOwnStorageUrl } from '@/lib/storage-url';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin';
 import { hashCode, normalizeCode } from '@/lib/codes';
+import { emailAdminNewRequest, emailContractRequestReceived } from '@/lib/emails';
 import type { FormState } from '@/app/auth/actions';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,6 +29,8 @@ export async function requestContract(_prev: FormState, formData: FormData): Pro
   const supabase = await createClient();
   const { error } = await supabase.from('company_requests').insert({ company_name: companyName, email });
   if (error) return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
+
+  await Promise.all([emailContractRequestReceived(email, companyName), emailAdminNewRequest(companyName, email)]);
 
   return {
     message: 'وصلنا طلبكم! بيتم الرد عليكم خلال ١٠ دقائق على إيميل الشركة، ومعه كود الدخول بعد الموافقة.',

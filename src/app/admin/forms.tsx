@@ -26,7 +26,11 @@ function CodeReveal({ state }: { state: AdminState }) {
   if (!state?.code) return null;
   return (
     <div role="status" className="mt-3 rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-4">
-      <p className="text-sm text-[#3730A3]">كود الدخول لـ {state.companyName}. انسخوه وأرسلوه للشركة الحين، ما راح يظهر مرة ثانية:</p>
+      <p className="text-sm text-[#3730A3]">
+        {state.emailed
+          ? `✓ انرسل كود الدخول على إيميل ${state.companyName}. وهذا هو للاحتياط، ما راح يظهر مرة ثانية:`
+          : `كود الدخول لـ ${state.companyName}. ما قدرنا نرسله بالإيميل، فانسخوه وأرسلوه للشركة الحين، ما راح يظهر مرة ثانية:`}
+      </p>
       <div className="mt-2 flex items-center gap-3">
         <code dir="ltr" className="rounded-lg bg-white px-3 py-2 font-mono text-lg font-bold tracking-widest">{state.code}</code>
         <button

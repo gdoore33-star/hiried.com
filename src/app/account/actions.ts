@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth';
 import { cleanCv } from '@/lib/cv';
 import { isOwnStorageUrl } from '@/lib/storage-url';
+import { emailApplicationReceived } from '@/lib/emails';
 
 export type SaveState = { error?: string } | undefined;
 export type ApplyState = { error?: string; done?: boolean; needsLogin?: boolean; needsCv?: boolean } | undefined;
@@ -58,6 +59,15 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
   if (error) {
     if (error.code === '23505') return { error: 'قدّمت على هالوظيفة من قبل. تقدر تتابع طلبك من حسابك.' };
     return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
+  }
+
+  if (user.email) {
+    const [{ data: job }, { data: cvRow }] = await Promise.all([
+      supabase.from('jobs').select('title, companies(name)').eq('id', jobId).maybeSingle(),
+      supabase.from('cvs').select('full_name').eq('user_id', user.id).maybeSingle(),
+    ]);
+    const companyName = (job?.companies as unknown as { name: string } | null)?.name;
+    await emailApplicationReceived(user.email, cvRow?.full_name ?? '', job?.title ?? 'الوظيفة', companyName);
   }
   return { done: true };
 }

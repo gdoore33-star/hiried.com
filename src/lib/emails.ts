@@ -1,0 +1,86 @@
+import 'server-only';
+import { ADMIN_INBOX, SITE_URL, escapeHtml, fmtDateAr, layout, sendEmail } from '@/lib/email';
+
+// All the platform's emails in one place.
+
+export function emailContractRequestReceived(to: string, companyName: string) {
+  // layout() escapes the title itself.
+  return sendEmail(
+    to,
+    'وصلنا طلب التعاقد مع Hiried',
+    layout(
+      `أهلاً ${companyName}`,
+      `<p>شكراً على طلب التعاقد مع <b>Hiried</b>. وصلنا طلبكم، و<b>بيتم الرد عليكم خلال ١٠ دقائق</b>.</p>
+       <p>بعد الموافقة بيوصلكم على هذا الإيميل <b>كود الدخول</b> للوحة الشركة، تنشرون منها وظائفكم وتستقبلون المتقدمين.</p>`,
+    ),
+  );
+}
+
+export function emailAdminNewRequest(companyName: string, companyEmail: string) {
+  return sendEmail(
+    ADMIN_INBOX,
+    `طلب تعاقد جديد: ${companyName}`,
+    layout(
+      'طلب تعاقد جديد',
+      `<p>الشركة: <b>${escapeHtml(companyName)}</b><br>الإيميل: <span dir="ltr">${escapeHtml(companyEmail)}</span></p>
+       <p>وعدناهم بالرد خلال ١٠ دقائق.</p>`,
+      { text: 'افتح لوحة الأدمن', url: `${SITE_URL}/admin` },
+    ),
+  );
+}
+
+export function emailCompanyCode(to: string, companyName: string, code: string, expires: Date, kind: 'approved' | 'new_code') {
+  const intro =
+    kind === 'approved'
+      ? `<p>تمت الموافقة على تعاقد <b>${escapeHtml(companyName)}</b> مع Hiried. هذا كود الدخول للوحة الشركة:</p>`
+      : `<p>تم إصدار كود دخول جديد لـ <b>${escapeHtml(companyName)}</b>، والكود القديم توقف:</p>`;
+  return sendEmail(
+    to,
+    kind === 'approved' ? 'كود الدخول للوحة شركتكم في Hiried' : 'كود دخول جديد لـ Hiried',
+    layout(
+      kind === 'approved' ? 'أهلاً بكم في Hiried' : 'كود دخول جديد',
+      `${intro}
+       <p style="text-align:center;margin:20px 0"><span dir="ltr" style="display:inline-block;font-family:monospace;font-size:26px;font-weight:bold;letter-spacing:3px;background:#F6F3FF;border:1px solid #DDD6FE;border-radius:14px;padding:14px 22px">${escapeHtml(code)}</span></p>
+       <p>العقد ساري لين <b>${fmtDateAr(expires)}</b>، وقبل نهايته بنرسل لكم تذكير.</p>
+       <p style="font-size:14px">احتفظوا بالكود ولا تشاركونه مع أحد من خارج الشركة.</p>`,
+      { text: 'ادخلوا بالكود', url: `${SITE_URL}/company/login` },
+    ),
+  );
+}
+
+export function emailContractExtended(to: string, companyName: string, expires: Date) {
+  return sendEmail(
+    to,
+    'تم تمديد عقدكم مع Hiried',
+    layout(
+      'تم تمديد العقد',
+      `<p>تم تمديد عقد <b>${escapeHtml(companyName)}</b>، وصار ساري لين <b>${fmtDateAr(expires)}</b>. نفس كود الدخول يشتغل.</p>`,
+      { text: 'لوحة الشركة', url: `${SITE_URL}/company` },
+    ),
+  );
+}
+
+export function emailContractReminder(to: string, companyName: string, expires: Date, daysLeft: number) {
+  return sendEmail(
+    to,
+    `تذكير: عقدكم مع Hiried ينتهي بعد ${daysLeft} أيام`,
+    layout(
+      `باقي ${daysLeft} أيام على نهاية العقد`,
+      `<p>عقد <b>${escapeHtml(companyName)}</b> مع Hiried ينتهي في <b>${fmtDateAr(expires)}</b>، وبعدها يتوقف كود الدخول تلقائياً.</p>
+       <p>للتجديد ردّوا على هذا الإيميل، أو راسلونا على <span dir="ltr">info@hiried.com</span>.</p>`,
+    ),
+  );
+}
+
+export function emailApplicationReceived(to: string, name: string, jobTitle: string, companyName?: string | null) {
+  return sendEmail(
+    to,
+    `وصلنا طلبك: ${jobTitle}`,
+    layout(
+      `شكراً على تقديمك${name ? `، ${name}` : ''}`,
+      `<p>وصلنا طلبك على وظيفة <b>${escapeHtml(jobTitle)}</b>${companyName ? ` في <b>${escapeHtml(companyName)}</b>` : ''}، وانرسلت سيرتك الذاتية معه.</p>
+       <p>قبل موعد المقابلة المرئية بنص ساعة بتوصلك رسالة تذكير. وتقدر تتابع حالة طلبك من حسابك.</p>`,
+      { text: 'تابع طلبك', url: `${SITE_URL}/account` },
+    ),
+  );
+}

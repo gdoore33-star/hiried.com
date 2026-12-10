@@ -18,6 +18,8 @@ npm run dev
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_SITE_URL` (اختياري: رابط الموقع المنشور، يُستخدم في روابط رسائل البريد)
+- `RESEND_API_KEY` (سري، لإرسال الإيميلات من hiried.com عبر Resend)
+- `CRON_SECRET` (اختياري، يحمي رابط التذكيرات اليومية)
 - `SUPABASE_SECRET_KEY` (سري، للسيرفر فقط: لوحة الأدمن ودخول الشركات بالكود). من Supabase ← Project Settings ← API Keys ← Secret key. في Vercel نوعه **Secret**، ولا يبدأ اسمه بـ `NEXT_PUBLIC_`.
 
 لا يوضع مفتاح `service_role` أو أي مفتاح سري في الكود أو في GitHub أبداً.
@@ -31,6 +33,7 @@ npm run dev
 | `sql/001_auth_signup.sql` | ينشئ ملف المستخدم تلقائياً عند التسجيل، وصلاحيات القراءة للمستخدم على بياناته فقط |
 | `sql/002_company_codes.sql` | طلبات التعاقد، وأكواد دخول الشركات ومدة العقد، والتسجيل من الموقع للمتقدمين فقط |
 | `sql/003_cv_and_applications.sql` | جدول السيرة الذاتية (كل متقدم يشوف ويعدّل سيرته فقط)، وصلاحيات التقديم على الوظائف بموافقة صريحة |
+| `sql/005_contract_reminders.sql` | تذكّر أي تذكيرات نهاية عقد انرسلت (قبل ٧ أيام و٣ أيام)، عشان ما تتكرر |
 | `sql/004_company_dashboard_and_photos.sql` | لوحة الشركة: نشر وتعديل وإغلاق وظائفها، ورؤية المتقدمين عليها وسيرهم وتغيير حالة الطلب. وصورة المتقدم وشعار الشركة (Storage) |
 
 ## تسجيل الدخول
@@ -59,3 +62,12 @@ Authentication ← URL Configuration:
 
 - **Site URL**: رابط الموقع المنشور على Vercel
 - **Redirect URLs**: أضف `https://<رابط-الموقع>/auth/confirm` و `http://localhost:3000/auth/confirm`
+
+## الإيميلات
+
+تنرسل من `no-reply@hiried.com` عبر Resend، والردود تروح `info@hiried.com` (Cloudflare Email Routing يحوّلها لإيميلات الإدارة):
+
+- الشركة تطلب تعاقد ← رسالة لها "بيتم الرد خلال ١٠ دقائق"، وتنبيه للإدارة على info@hiried.com
+- الأدمن يوافق ← كود الدخول ينرسل لإيميل الشركة (وكود جديد إذا تغيّر، وإيميل عند التمديد)
+- قبل نهاية العقد بـ ٧ أيام و٣ أيام ← تذكير (مهمة يومية في `vercel.json`)
+- المتقدم يقدّم ← رسالة "وصلنا طلبك"

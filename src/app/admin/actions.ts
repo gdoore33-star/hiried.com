@@ -4,8 +4,9 @@ import { refresh } from 'next/cache';
 import { requireRole } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { addDays, generateCode, hashCode } from '@/lib/codes';
+import { emailCompanyCode, emailContractExtended } from '@/lib/emails';
 
-export type AdminState = { error?: string; message?: string; code?: string; companyName?: string } | undefined;
+export type AdminState = { error?: string; message?: string; code?: string; companyName?: string; emailed?: boolean } | undefined;
 
 const ALLOWED_DAYS = [30, 90, 180, 365];
 
@@ -63,8 +64,9 @@ export async function approveRequest(_prev: AdminState, formData: FormData): Pro
   }
 
   await admin.from('company_requests').update({ status: 'approved', handled_at: now.toISOString() }).eq('id', req.id);
+  const emailed = await emailCompanyCode(req.email, req.company_name, code, addDays(now, period), 'approved');
   refresh();
-  return { code, companyName: req.company_name };
+  return { code, companyName: req.company_name, emailed };
 }
 
 export async function rejectRequest(formData: FormData): Promise<void> {
@@ -86,16 +88,18 @@ export async function extendCompany(_prev: AdminState, formData: FormData): Prom
 
   const admin = createAdminClient();
   const companyId = id(formData, 'company_id');
-  const { data: company } = await admin.from('companies').select('access_expires_at').eq('id', companyId).maybeSingle();
+  const { data: company } = await admin.from('companies').select('access_expires_at, name, email').eq('id', companyId).maybeSingle();
   if (!company) return { error: 'الشركة غير موجودة.' };
 
   const current = company.access_expires_at ? new Date(company.access_expires_at) : new Date(0);
   const base = current > new Date() ? current : new Date();
+  const newExpiry = addDays(base, period);
   const { error } = await admin
     .from('companies')
-    .update({ access_expires_at: addDays(base, period).toISOString(), status: 'approved' })
+    .update({ access_expires_at: newExpiry.toISOString(), status: 'approved', reminder_7_sent_at: null, reminder_3_sent_at: null })
     .eq('id', companyId);
   if (error) return { error: 'تعذر التمديد.' };
+  if (company.email) await emailContractExtended(company.email, company.name, newExpiry);
 
   refresh();
   return { message: `تم التمديد ${period} يوم.` };
@@ -117,14 +121,17 @@ export async function regenerateCode(_prev: AdminState, formData: FormData): Pro
   await requireRole('admin');
   const admin = createAdminClient();
   const companyId = id(formData, 'company_id');
-  const { data: company } = await admin.from('companies').select('owner_id, name').eq('id', companyId).maybeSingle();
+  const { data: company } = await admin.from('companies').select('owner_id, name, email, access_expires_at').eq('id', companyId).maybeSingle();
   if (!company) return { error: 'الشركة غير موجودة.' };
 
   const code = generateCode();
   const { error: pwError } = await admin.auth.admin.updateUserById(company.owner_id, { password: code });
   if (pwError) return { error: 'تعذر تغيير الكود.' };
   await admin.from('companies').update({ access_code_hash: hashCode(code) }).eq('id', companyId);
+  const emailed = company.email && company.access_expires_at
+    ? await emailCompanyCode(company.email, company.name, code, new Date(company.access_expires_at), 'new_code')
+    : false;
 
   refresh();
-  return { code, companyName: company.name };
+  return { code, companyName: company.name, emailed };
 }

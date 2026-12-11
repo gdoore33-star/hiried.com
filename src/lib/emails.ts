@@ -1,5 +1,5 @@
 import 'server-only';
-import { ADMIN_INBOX, SITE_URL, escapeHtml, fmtDateAr, layout, sendEmail } from '@/lib/email';
+import { ADMIN_INBOX, SITE_URL, escapeHtml, fmtDateAr, fmtDateTimeAr, layout, sendEmail, sendEmailWithId } from '@/lib/email';
 
 // All the platform's emails in one place.
 
@@ -81,6 +81,56 @@ export function emailApplicationReceived(to: string, name: string, jobTitle: str
       `<p>وصلنا طلبك على وظيفة <b>${escapeHtml(jobTitle)}</b>${companyName ? ` في <b>${escapeHtml(companyName)}</b>` : ''}، وانرسلت سيرتك الذاتية معه.</p>
        <p>قبل موعد المقابلة المرئية بنص ساعة بتوصلك رسالة تذكير. وتقدر تتابع حالة طلبك من حسابك.</p>`,
       { text: 'تابع طلبك', url: `${SITE_URL}/account` },
+    ),
+  );
+}
+
+// --- Interviews -------------------------------------------------------------
+
+type InterviewMail = { to: string; name: string; jobTitle: string; companyName: string; when: Date; interviewId: string };
+
+export function emailInterviewScheduled(m: InterviewMail, forCompany = false) {
+  const who = forCompany ? `مع <b>${escapeHtml(m.name)}</b>` : `مع <b>${escapeHtml(m.companyName)}</b>`;
+  return sendEmail(
+    m.to,
+    `موعد مقابلة مرئية: ${m.jobTitle}`,
+    layout(
+      'تم تحديد موعد مقابلة مرئية',
+      `<p>مقابلة مرئية ${who} على وظيفة <b>${escapeHtml(m.jobTitle)}</b>.</p>
+       <p style="font-size:18px"><b>${fmtDateTimeAr(m.when)}</b> (بتوقيت السعودية)</p>
+       <p>المقابلة من المتصفح بدون تحميل أي برنامج. قبل الدخول تقدر تجرب الكاميرا والمايك، ويفتح الرابط قبل الموعد بـ ١٥ دقيقة.</p>
+       <p>قبل الموعد بنص ساعة بتوصلك رسالة تذكير.</p>`,
+      { text: 'رابط المقابلة', url: `${SITE_URL}/interview/${m.interviewId}` },
+    ),
+  );
+}
+
+// Scheduled with Resend to arrive 30 minutes before the interview.
+export function scheduleInterviewReminder(m: InterviewMail, forCompany = false) {
+  const sendAt = new Date(m.when.getTime() - 30 * 60 * 1000);
+  if (sendAt.getTime() < Date.now() + 2 * 60 * 1000) return Promise.resolve(null);
+  const who = forCompany ? escapeHtml(m.name) : escapeHtml(m.companyName);
+  return sendEmailWithId(
+    m.to,
+    `تذكير: مقابلتك بعد نص ساعة`,
+    layout(
+      'مقابلتك بعد نص ساعة',
+      `<p>تذكير بمقابلتك المرئية مع <b>${who}</b> على وظيفة <b>${escapeHtml(m.jobTitle)}</b>، الساعة <b>${fmtDateTimeAr(m.when)}</b>.</p>
+       <p>جهّز مكان هادي، وتأكد من الكاميرا والمايك والإنترنت.</p>`,
+      { text: 'ادخل المقابلة', url: `${SITE_URL}/interview/${m.interviewId}` },
+    ),
+    sendAt,
+  );
+}
+
+export function emailInterviewCancelled(to: string, jobTitle: string, when: Date) {
+  return sendEmail(
+    to,
+    `تم إلغاء المقابلة: ${jobTitle}`,
+    layout(
+      'تم إلغاء موعد المقابلة',
+      `<p>تم إلغاء المقابلة المرئية على وظيفة <b>${escapeHtml(jobTitle)}</b> اللي كانت ${fmtDateTimeAr(when)}.</p>
+       <p>إذا انحدد موعد جديد بنرسل لك رسالة.</p>`,
     ),
   );
 }

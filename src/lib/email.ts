@@ -29,24 +29,56 @@ export function layout(title: string, body: string, button?: { text: string; url
 </div></body></html>`;
 }
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+// Sends (or schedules, up to 30 days ahead) one email. Returns Resend's id, or null.
+export async function sendEmailWithId(to: string, subject: string, html: string, scheduledAt?: Date): Promise<string | null> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.warn('RESEND_API_KEY is not set; email not sent:', subject);
-    return false;
+    return null;
   }
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [to], reply_to: REPLY_TO, subject, html }),
+      body: JSON.stringify({
+        from: FROM, to: [to], reply_to: REPLY_TO, subject, html,
+        ...(scheduledAt ? { scheduled_at: scheduledAt.toISOString() } : {}),
+      }),
     });
-    if (!res.ok) console.error('Resend error', res.status, await res.text());
-    return res.ok;
+    if (!res.ok) {
+      console.error('Resend error', res.status, await res.text());
+      return null;
+    }
+    const data = (await res.json()) as { id?: string };
+    return data.id ?? null;
   } catch (e) {
     console.error('Resend request failed', e);
-    return false;
+    return null;
   }
+}
+
+export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  return (await sendEmailWithId(to, subject, html)) !== null;
+}
+
+export async function cancelScheduledEmail(id: string): Promise<void> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return;
+  try {
+    await fetch(`https://api.resend.com/emails/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    });
+  } catch (e) {
+    console.error('Resend cancel failed', e);
+  }
+}
+
+export function fmtDateTimeAr(d: Date): string {
+  return d.toLocaleString('ar-SA', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh',
+  });
 }
 
 export function fmtDateAr(d: Date): string {

@@ -6,6 +6,8 @@ import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SignOutButton } from '@/app/auth/signout-button';
 import { PhotoUpload } from '@/app/photo-upload';
 import { saveAvatar } from './actions';
+import { fmtDateTimeAr } from '@/lib/email';
+import { nowMs } from '@/lib/codes';
 
 const STATUS: Record<string, { text: string; cls: string }> = {
   received: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
@@ -30,7 +32,7 @@ async function AccountHome() {
   const user = await requireRole('applicant');
   const supabase = await createClient();
 
-  const [{ data: cv }, { data: apps }, { data: profile }] = await Promise.all([
+  const [{ data: cv }, { data: apps }, { data: profile }, { data: ivs }] = await Promise.all([
     supabase.from('cvs').select('full_name, headline, updated_at').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('applications')
@@ -38,7 +40,18 @@ async function AccountHome() {
       .eq('applicant_id', user.id)
       .order('created_at', { ascending: false }),
     supabase.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('interviews')
+      .select('id, scheduled_at, duration_minutes, companies(name), applications(jobs(title))')
+      .eq('applicant_id', user.id)
+      .eq('status', 'scheduled')
+      .order('scheduled_at'),
   ]);
+  const now = nowMs();
+  const interviews = ((ivs ?? []) as unknown as {
+    id: string; scheduled_at: string; duration_minutes: number;
+    companies: { name: string } | null; applications: { jobs: { title: string } | null } | null;
+  }[]).filter((iv) => new Date(iv.scheduled_at).getTime() + (iv.duration_minutes + 60) * 60000 > now);
   const applications = (apps ?? []) as unknown as AppRow[];
 
   return (
@@ -50,6 +63,24 @@ async function AccountHome() {
         </div>
         <SignOutButton />
       </div>
+
+      {interviews.length > 0 && (
+        <section className="rounded-[28px] bg-sky p-7 text-sky-ink">
+          <h2 className="text-2xl font-bold">مقابلاتي المرئية</h2>
+          <ul className="mt-4 space-y-3">
+            {interviews.map((iv) => (
+              <li key={iv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/70 p-4">
+                <div>
+                  <p className="font-bold text-ink">{iv.applications?.jobs?.title ?? 'وظيفة'} · {iv.companies?.name ?? ''}</p>
+                  <p className="text-sm">{fmtDateTimeAr(new Date(iv.scheduled_at))}</p>
+                </div>
+                <Link href={`/interview/${iv.id}`} className="rounded-full bg-ink px-5 py-2.5 font-bold text-sky">ادخل المقابلة</Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm">الغرفة تفتح قبل الموعد بـ ١٥ دقيقة. جرّب الكاميرا والمايك قبل الدخول.</p>
+        </section>
+      )}
 
       <PhotoUpload bucket="avatars" current={profile?.avatar_url ?? null} label="صورتك الشخصية" save={saveAvatar} />
 

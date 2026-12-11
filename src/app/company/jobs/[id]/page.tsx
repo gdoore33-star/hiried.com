@@ -5,6 +5,9 @@ import { getMyCompany, JOB_TYPES, STATUS_LABELS } from '@/lib/company';
 import { toggleJob } from '../../actions';
 import { EditJobForm, StatusSelect } from '../../job-forms';
 import { CompanyShell, card } from '../../ui';
+import { InterviewControl } from '@/app/interview/schedule-form';
+import { fmtDateTimeAr } from '@/lib/email';
+import { nowMs } from '@/lib/codes';
 
 type AppRow = { id: string; applicant_id: string; status: string; created_at: string };
 type CvRow = { user_id: string; full_name: string; headline: string | null; city: string | null };
@@ -35,6 +38,19 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
       ])
     : [{ data: [] }, { data: [] }];
   const cvs = new Map((cvsData as CvRow[] | null ?? []).map((c) => [c.user_id, c]));
+  const appIds = apps.map((a) => a.id);
+  const { data: ivData } = appIds.length
+    ? await supabase.from('interviews').select('id, application_id, scheduled_at, duration_minutes')
+        .in('application_id', appIds).eq('status', 'scheduled')
+    : { data: [] };
+  const now = nowMs();
+  const upcoming = new Map(
+    (ivData ?? [])
+      .filter((iv: { scheduled_at: string; duration_minutes: number }) => new Date(iv.scheduled_at).getTime() + (iv.duration_minutes + 60) * 60000 > now)
+      .map((iv: { id: string; application_id: string; scheduled_at: string }) => [iv.application_id, { id: iv.id, whenText: fmtDateTimeAr(new Date(iv.scheduled_at)) }]),
+  );
+  // datetime-local "min" in Riyadh time, 15 minutes from now
+  const minValue = new Date(now + 3 * 3600000 + 15 * 60000).toISOString().slice(0, 16);
   const avatars = new Map((profilesData ?? []).map((p: { id: string; avatar_url: string | null }) => [p.id, p.avatar_url]));
   const options = (Array.isArray(statuses) ? (statuses as string[]) : []).map((s) => ({ value: s, label: STATUS_LABELS[s] ?? s }));
 
@@ -78,6 +94,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <InterviewControl applicationId={a.id} upcoming={upcoming.get(a.id) ?? null} minValue={minValue} />
                   {options.length > 0 && <StatusSelect applicationId={a.id} current={a.status} options={options} />}
                   <Link href={`/company/applicants/${a.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">السيرة الذاتية</Link>
                 </div>

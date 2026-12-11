@@ -71,3 +71,12 @@ Authentication ← URL Configuration:
 - الأدمن يوافق ← كود الدخول ينرسل لإيميل الشركة (وكود جديد إذا تغيّر، وإيميل عند التمديد)
 - قبل نهاية العقد بـ ٧ أيام و٣ أيام ← تذكير (مهمة يومية في `vercel.json`)
 - المتقدم يقدّم ← رسالة "وصلنا طلبك"
+
+## Video interviews (Daily)
+
+- Env: `DAILY_API_KEY` (Vercel, Secret). Get it from dashboard.daily.co → Developers.
+- Run `sql/006_interviews.sql` once.
+- A company opens a job → "حدد مقابلة مرئية" next to an applicant → picks date/time (Saudi time) and length.
+- The server creates a private Daily room (opens 15 min early, closes 1 hour after the end, nothing recorded),
+  emails both sides now, and schedules a Resend reminder 30 minutes before.
+- Both join from `/interview/<id>` (login required; each gets a personal token). Cancelling deletes the room and the scheduled reminders.

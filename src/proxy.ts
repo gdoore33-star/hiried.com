@@ -4,7 +4,7 @@ import { createServerClient } from '@supabase/ssr';
 // Pages that need a signed-in user. The role check itself happens on the
 // server next to the data (src/lib/auth.ts) and in RLS; this is only the
 // first, optimistic gate.
-const PROTECTED_PREFIXES = ['/admin', '/company', '/account', '/reset-password'];
+const PROTECTED_PREFIXES = ['/admin', '/company', '/account', '/reset-password', '/interview'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

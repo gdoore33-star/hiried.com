@@ -10,7 +10,7 @@ import { CompanyShell, card } from './ui';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-type JobRow = { id: string; title: string; city: string | null; job_type: string | null; is_open: boolean; created_at: string };
+type JobRow = { id: string; title: string; city: string | null; job_type: string | null; education: string | null; is_open: boolean; created_at: string };
 
 async function Dashboard() {
   const { supabase, company, active } = await getMyCompany();
@@ -30,7 +30,7 @@ async function Dashboard() {
   }
 
   const [{ data: jobsData }, { data: appsData }] = await Promise.all([
-    supabase.from('jobs').select('id, title, city, job_type, is_open, created_at').eq('company_id', company.id).order('created_at', { ascending: false }),
+    supabase.from('jobs').select('id, title, city, job_type, education, is_open, created_at').eq('company_id', company.id).order('created_at', { ascending: false }),
     supabase.from('applications').select('job_id'),
   ]);
   const jobs = (jobsData ?? []) as JobRow[];
@@ -88,7 +88,7 @@ async function Dashboard() {
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
               <div className="min-w-0">
                 <p className="text-lg font-bold">{j.title}</p>
-                <p className="text-sm text-muted">{[j.city, j.job_type].filter(Boolean).join(' · ') || '—'}</p>
+                <p className="text-sm text-muted">{[j.city, j.job_type, j.education].filter(Boolean).join(' · ') || '—'}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2 text-sm">
                   <span className={`rounded-full px-3 py-1 ${j.is_open ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-mist text-muted'}`}>
                     {j.is_open ? 'منشورة' : 'مغلقة'}

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getMyCompany } from '@/lib/company';
+import { EDUCATION_LEVELS } from '@/lib/jobs';
 import { isOwnStorageUrl } from '@/lib/storage-url';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin';
@@ -85,6 +86,7 @@ function jobFields(formData: FormData) {
     description: text(formData, 'description', 4000),
     city: text(formData, 'city', 60) || null,
     job_type: text(formData, 'job_type', 40) || null,
+    education: EDUCATION_LEVELS.includes(text(formData, 'education', 40)) ? text(formData, 'education', 40) : null,
   };
 }
 

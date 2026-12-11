@@ -11,6 +11,7 @@ type Job = {
   description: string | null;
   city?: string | null;
   job_type?: string | null;
+  education?: string | null;
   companies: { name: string; logo_url?: string | null } | null;
 };
 
@@ -31,7 +32,7 @@ export default function Home() {
   useEffect(() => {
     supabase
       .from('jobs')
-      .select('id, title, description, city, job_type, companies(name, logo_url)')
+      .select('id, title, description, city, job_type, education, companies(name, logo_url)')
       .eq('is_open', true)
       .then(({ data }) => {
         setJobs((data as unknown as Job[]) ?? []);
@@ -109,9 +110,9 @@ export default function Home() {
                   )}
                   <h3 className="text-2xl font-bold leading-snug">{job.title}</h3>
                 </div>
-                {(job.companies?.name || job.city || job.job_type) && (
+                {(job.companies?.name || job.city || job.job_type || job.education) && (
                   <p className={`text-[15px] ${s.meta}`}>
-                    {[job.companies?.name, job.city, job.job_type].filter(Boolean).join(' · ')}
+                    {[job.companies?.name, job.city, job.job_type, job.education && `المؤهل: ${job.education}`].filter(Boolean).join(' · ')}
                   </p>
                 )}
                 {job.description && <p className={`line-clamp-3 text-[15px] leading-relaxed ${s.meta}`}>{job.description}</p>}

@@ -1,4 +1,5 @@
 'use client';
+import { EDUCATION_LEVELS } from '@/lib/jobs';
 import { useActionState, useRef } from 'react';
 import { createJob, updateJob, setApplicationStatus, type JobState } from './actions';
 
@@ -6,7 +7,7 @@ const input = 'w-full rounded-xl border border-line bg-mist px-4 py-3 text-ink p
 const cap = 'text-sm text-muted';
 const btn = 'rounded-full bg-violet px-8 py-3 font-bold text-white hover:bg-violet-dark disabled:opacity-60';
 
-type Job = { id?: string; title?: string; description?: string | null; city?: string | null; job_type?: string | null };
+type Job = { id?: string; title?: string; description?: string | null; city?: string | null; job_type?: string | null; education?: string | null };
 
 function Fields({ job, types }: { job?: Job; types: string[] }) {
   return (
@@ -20,6 +21,11 @@ function Fields({ job, types }: { job?: Job; types: string[] }) {
           <select name="job_type" defaultValue={job?.job_type ?? ''} className={input}>
             <option value="">اختر</option>
             {types.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select></label>
+        <label className="block space-y-1.5"><span className={cap}>المؤهل المطلوب</span>
+          <select name="education" defaultValue={job?.education ?? ''} className={input}>
+            <option value="">أي مؤهل</option>
+            {EDUCATION_LEVELS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select></label>
       </div>
       <label className="block space-y-1.5"><span className={cap}>وصف الوظيفة والمتطلبات *</span>

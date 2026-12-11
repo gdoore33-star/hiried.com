@@ -80,3 +80,9 @@ Authentication ← URL Configuration:
 - The server creates a private Daily room (opens 15 min early, closes 1 hour after the end, nothing recorded),
   emails both sides now, and schedules a Resend reminder 30 minutes before.
 - Both join from `/interview/<id>` (login required; each gets a personal token). Cancelling deletes the room and the scheduled reminders.
+
+## Admin two-step verification
+
+- Every admin must enter a 6-digit code from an authenticator app (Google Authenticator) after the password. The first time, `/admin/2fa` shows a QR code to scan.
+- Lost phone? Remove the admin's factor in Supabase → SQL Editor, then they scan a new QR at next login:
+  `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'ADMIN_EMAIL');`

@@ -35,7 +35,16 @@ export async function requireRole(...allowed: Role[]): Promise<CurrentUser> {
     redirect(allowed.includes('admin') ? '/admin/login' : allowed.includes('company') ? '/company/login' : '/login');
   }
   if (!allowed.includes(user.role)) redirect(homeFor(user.role));
+  if (user.role === 'admin' && !(await hasSecondStep())) redirect('/admin/2fa');
   return user;
+}
+
+// Admins must pass two-step verification (an authenticator-app code) in
+// this session before any admin page or action works.
+export async function hasSecondStep(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  return data?.currentLevel === 'aal2';
 }
 
 export function homeFor(role: Role): string {

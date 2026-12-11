@@ -67,6 +67,11 @@ export async function loginWithCode(_prev: FormState, formData: FormData): Promi
   const email = owner?.user?.email;
   if (!email) return fail();
 
+  // Accounts made before this fix may have been given the applicant role.
+  // The valid code proves this is the company's own account, so correct it
+  // (never touches an admin).
+  await admin.from('profiles').update({ role: 'company' }).eq('id', company.owner_id).eq('role', 'applicant');
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: code });
   if (error) return fail();

@@ -48,6 +48,16 @@ export async function approveRequest(_prev: AdminState, formData: FormData): Pro
     return { error: exists ? 'هذا الإيميل مسجّل من قبل في المنصة.' : 'تعذر إنشاء حساب الشركة.' };
   }
 
+  // The sign-up trigger runs before app_metadata is saved, so it makes an
+  // applicant profile. Set the company role here with the secret key.
+  const { error: roleError } = await admin
+    .from('profiles')
+    .upsert({ id: created.user.id, role: 'company', full_name: req.company_name.slice(0, 100) });
+  if (roleError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { error: 'تعذر إنشاء حساب الشركة.' };
+  }
+
   const now = new Date();
   const { error: companyError } = await admin.from('companies').insert({
     owner_id: created.user.id,

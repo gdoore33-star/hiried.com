@@ -6,6 +6,9 @@ import { requireRole } from '@/lib/auth';
 import { cleanCv } from '@/lib/cv';
 import { isOwnStorageUrl } from '@/lib/storage-url';
 import { emailApplicationReceived } from '@/lib/emails';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { deleteRoom } from '@/lib/daily';
+import { cancelScheduledEmail } from '@/lib/email';
 
 export type SaveState = { error?: string } | undefined;
 export type ApplyState = { error?: string; done?: boolean; needsLogin?: boolean; needsCv?: boolean } | undefined;
@@ -37,6 +40,7 @@ export async function saveCv(_prev: SaveState, formData: FormData): Promise<Save
 export async function applyToJob(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const jobId = String(formData.get('job_id') ?? '').slice(0, 64);
   const consent = formData.get('consent') === 'on';
+  const challengeAnswer = String(formData.get('challenge_answer') ?? '').trim().slice(0, 4000);
 
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -55,7 +59,7 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
 
   const { error } = await supabase
     .from('applications')
-    .insert({ job_id: jobId, applicant_id: user.id, consent_given: true });
+    .insert({ job_id: jobId, applicant_id: user.id, consent_given: true, challenge_answer: challengeAnswer || null });
   if (error) {
     if (error.code === '23505') return { error: 'قدّمت على هالوظيفة من قبل. تقدر تتابع طلبك من حسابك.' };
     return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
@@ -78,4 +82,35 @@ export async function saveAvatar(url: string): Promise<{ error?: string }> {
   const supabase = await createClient();
   const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id);
   return error ? { error: 'تعذر حفظ الصورة.' } : {};
+}
+
+// Deletes the applicant's account and all their data (privacy right).
+export async function deleteMyAccount(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const user = await requireRole('applicant');
+  if (String(formData.get('confirm') ?? '').trim() !== 'احذف') return { error: 'اكتب كلمة: احذف' };
+  const admin = createAdminClient();
+
+  // Rooms of upcoming interviews and their scheduled reminders.
+  const { data: ivs } = await admin.from('interviews').select('room_name, reminder_email_ids, status').eq('applicant_id', user.id);
+  for (const iv of ivs ?? []) {
+    if (iv.status !== 'scheduled') continue;
+    await deleteRoom(iv.room_name);
+    await Promise.all((iv.reminder_email_ids ?? []).map((id: string) => cancelScheduledEmail(id)));
+  }
+
+  // Photos in the avatars folder.
+  const { data: files } = await admin.storage.from('avatars').list(user.id);
+  if (files?.length) await admin.storage.from('avatars').remove(files.map((f) => `${user.id}/${f.name}`));
+
+  await admin.from('interviews').delete().eq('applicant_id', user.id);
+  await admin.from('applications').delete().eq('applicant_id', user.id);
+  await admin.from('saved_jobs').delete().eq('user_id', user.id);
+  await admin.from('cvs').delete().eq('user_id', user.id);
+  await admin.from('profiles').delete().eq('id', user.id);
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return { error: 'تعذر حذف الحساب. راسلنا على info@hiried.com' };
+
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect('/?deleted=1');
 }

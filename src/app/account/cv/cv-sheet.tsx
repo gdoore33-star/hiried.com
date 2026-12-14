@@ -32,6 +32,14 @@ export function CvSheetView({ cv, email, avatarUrl }: { cv: Cv; email?: string |
 
       {cv.summary && <Section title="نبذة"><p className="leading-loose">{cv.summary}</p></Section>}
 
+      {(cv.years_experience != null || cv.preferred_job_type || cv.expected_salary) && (
+        <p className="flex flex-wrap gap-2 text-sm">
+          {cv.years_experience != null && <span className="rounded-full bg-mist px-3 py-1">خبرة {cv.years_experience} سنوات</span>}
+          {cv.preferred_job_type && <span className="rounded-full bg-mist px-3 py-1">يفضّل: {cv.preferred_job_type}</span>}
+          {cv.expected_salary ? <span className="rounded-full bg-mist px-3 py-1">الراتب المتوقع: {cv.expected_salary.toLocaleString('ar-SA')} ريال</span> : null}
+        </p>
+      )}
+
       {cv.experience.length > 0 && (
         <Section title="الخبرات">
           <div className="space-y-4">
@@ -55,6 +63,22 @@ export function CvSheetView({ cv, email, avatarUrl }: { cv: Cv; email?: string |
               <div key={i} className="flex flex-wrap items-baseline justify-between gap-2">
                 <p><span className="font-bold">{e.degree}</span>{e.school ? ` — ${e.school}` : ''}</p>
                 {e.year && <p className="text-sm text-muted">{e.year}</p>}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {cv.projects.length > 0 && (
+        <Section title="المشاريع والأعمال">
+          <div className="space-y-3">
+            {cv.projects.map((p, i) => (
+              <div key={i}>
+                <p className="font-bold">
+                  {p.name}
+                  {p.link && <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className="mr-2 text-sm font-normal text-violet hover:underline print:text-ink" dir="ltr">{p.link.replace(/^https?:\/\//, '')}</a>}
+                </p>
+                {p.details && <p className="mt-1 whitespace-pre-line leading-relaxed text-muted">{p.details}</p>}
               </div>
             ))}
           </div>

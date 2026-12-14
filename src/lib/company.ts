@@ -1,6 +1,7 @@
 import 'server-only';
 import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { nowMs } from '@/lib/codes';
 
 export type CompanyInfo = {
@@ -9,15 +10,24 @@ export type CompanyInfo = {
   status: string;
   access_expires_at: string | null;
   logo_url: string | null;
+  description: string | null;
+  website: string | null;
+  city: string | null;
+  cr_number: string | null;
+  email: string | null;
+  verified_at: string | null;
+  verification_requested_at: string | null;
 };
 
 // The signed-in company and whether its contract is active right now.
 export async function getMyCompany() {
   const user = await requireRole('company');
   const supabase = await createClient();
-  const { data } = await supabase
+  // Read with the server key: users can't read contract dates or the CR
+  // number of companies (sql/008). The user was checked just above.
+  const { data } = await createAdminClient()
     .from('companies')
-    .select('id, name, status, access_expires_at, logo_url')
+    .select('id, name, status, access_expires_at, logo_url, description, website, city, cr_number, email, verified_at, verification_requested_at')
     .eq('owner_id', user.id)
     .maybeSingle();
   const company = data as CompanyInfo | null;

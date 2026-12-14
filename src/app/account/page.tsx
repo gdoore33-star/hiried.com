@@ -6,37 +6,54 @@ import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SignOutButton } from '@/app/auth/signout-button';
 import { PhotoUpload } from '@/app/photo-upload';
 import { saveAvatar } from './actions';
+import { STAGES, stageInfo, stageStep } from '@/lib/track';
+import { cleanCv } from '@/lib/cv';
+import { computeMatch, matchClass } from '@/lib/match';
+import { SavedJobButton } from '@/app/saved-job-button';
 import { fmtDateTimeAr } from '@/lib/email';
 import { nowMs } from '@/lib/codes';
 
-const STATUS: Record<string, { text: string; cls: string }> = {
-  received: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
-  submitted: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
-  pending: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
-  new: { text: 'تم الاستلام', cls: 'bg-mist text-ink' },
-  reviewing: { text: 'قيد المراجعة', cls: 'bg-[#FEF3C7] text-[#92400E]' },
-  under_review: { text: 'قيد المراجعة', cls: 'bg-[#FEF3C7] text-[#92400E]' },
-  interview: { text: 'مقابلة', cls: 'bg-sky text-sky-ink' },
-  accepted: { text: 'مقبول', cls: 'bg-[#DCFCE7] text-[#166534]' },
-  rejected: { text: 'مرفوض', cls: 'bg-[#FEE2E2] text-[#991B1B]' },
-};
-
 type AppRow = {
   id: string;
-  status: string;
+  stage: string;
   created_at: string;
-  jobs: { title: string; companies: { name: string } | null } | null;
+  stage_updated_at: string;
+  feedback: string | null;
+  jobs: { id: string; title: string; companies: { name: string } | null } | null;
 };
+
+type JobLite = {
+  id: string; title: string; city: string | null; job_type: string | null; education: string | null;
+  skills: string[] | null; experience_years: number | null; companies: { name: string } | null;
+};
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
+
+// Hiried Track: where the application is now, as a row of steps.
+function TrackSteps({ stage }: { stage: string }) {
+  const steps = STAGES.filter((s) => s.value !== 'rejected');
+  const current = stage === 'rejected' ? -1 : stageStep(stage);
+  return (
+    <ol className="mt-3 flex flex-wrap gap-1.5" aria-label="مراحل الطلب">
+      {steps.map((s, i) => (
+        <li key={s.value} aria-current={i === current ? 'step' : undefined}
+          className={`rounded-full px-2.5 py-1 text-xs ${i === current ? 'bg-violet font-bold text-white' : i < current ? 'bg-[#EDE9FE] text-violet-dark' : 'bg-mist text-muted'}`}>
+          {i < current ? '✓ ' : ''}{s.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 async function AccountHome() {
   const user = await requireRole('applicant');
   const supabase = await createClient();
 
-  const [{ data: cv }, { data: apps }, { data: profile }, { data: ivs }] = await Promise.all([
-    supabase.from('cvs').select('full_name, headline, updated_at').eq('user_id', user.id).maybeSingle(),
+  const [{ data: cvRow }, { data: apps }, { data: profile }, { data: ivs }, { data: savedData }, { data: openJobs }] = await Promise.all([
+    supabase.from('cvs').select('*').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, companies(name))')
+      .select('id, stage, created_at, stage_updated_at, feedback, jobs(id, title, companies(name))')
       .eq('applicant_id', user.id)
       .order('created_at', { ascending: false }),
     supabase.from('profiles').select('avatar_url').eq('id', user.id).maybeSingle(),
@@ -46,13 +63,27 @@ async function AccountHome() {
       .eq('applicant_id', user.id)
       .eq('status', 'scheduled')
       .order('scheduled_at'),
+    supabase.from('saved_jobs').select('job_id, jobs(id, title, is_open, companies(name))').eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.from('jobs').select('id, title, city, job_type, education, skills, experience_years, companies(name)').eq('is_open', true).order('created_at', { ascending: false }).limit(150),
   ]);
+  const cv = cvRow ? { ...cleanCv(cvRow), years_experience: (cvRow as { years_experience?: number | null }).years_experience ?? null } : null;
   const now = nowMs();
   const interviews = ((ivs ?? []) as unknown as {
     id: string; scheduled_at: string; duration_minutes: number;
     companies: { name: string } | null; applications: { jobs: { title: string } | null } | null;
   }[]).filter((iv) => new Date(iv.scheduled_at).getTime() + (iv.duration_minutes + 60) * 60000 > now);
   const applications = (apps ?? []) as unknown as AppRow[];
+  const applied = new Set(applications.map((a) => a.jobs?.id));
+  const saved = ((savedData ?? []) as unknown as { job_id: string; jobs: { id: string; title: string; is_open: boolean; companies: { name: string } | null } | null }[])
+    .filter((x) => x.jobs);
+  const suggestions = cv
+    ? ((openJobs ?? []) as unknown as JobLite[])
+        .filter((j) => !applied.has(j.id))
+        .map((j) => ({ j, m: computeMatch(j, cv) }))
+        .filter((x) => x.m.score >= 50)
+        .sort((x, y) => y.m.score - x.m.score)
+        .slice(0, 4)
+    : [];
 
   return (
     <div className="space-y-6">
@@ -116,23 +147,73 @@ async function AccountHome() {
         ) : (
           <ul className="divide-y divide-line">
             {applications.map((a) => {
-              const s = STATUS[a.status] ?? { text: a.status, cls: 'bg-mist text-ink' };
+              const st = stageInfo(a.stage);
               return (
-                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                  <div>
-                    <p className="font-bold">{a.jobs?.title ?? 'وظيفة'}</p>
-                    <p className="text-sm text-muted">
-                      {a.jobs?.companies?.name ? `${a.jobs.companies.name} · ` : ''}
-                      {new Date(a.created_at).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </p>
+                <li key={a.id} className="py-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-bold">{a.jobs?.title ?? 'وظيفة'}</p>
+                      <p className="text-sm text-muted">
+                        {a.jobs?.companies?.name ? `${a.jobs.companies.name} · ` : ''}قدّمت {shortDate(a.created_at)} · آخر تحديث {shortDate(a.stage_updated_at ?? a.created_at)}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-4 py-1.5 text-sm font-medium ${st.cls}`}>{st.label}</span>
                   </div>
-                  <span className={`rounded-full px-4 py-1.5 text-sm font-medium ${s.cls}`}>{s.text}</span>
+                  <TrackSteps stage={a.stage} />
+                  {a.feedback && (
+                    <p className="mt-3 whitespace-pre-line rounded-2xl bg-mist p-3 text-sm leading-relaxed">
+                      <b>رسالة من الشركة:</b> {a.feedback}
+                    </p>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+
+      {suggestions.length > 0 && (
+        <section className="rounded-[28px] border border-line bg-paper p-7">
+          <h2 className="text-2xl font-bold">وظائف تناسبك</h2>
+          <p className="mb-4 mt-1 text-sm text-muted">حسب مهاراتك ومؤهلك وخبرتك ومدينتك في سيرتك.</p>
+          <ul className="divide-y divide-line">
+            {suggestions.map(({ j, m }) => (
+              <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div className="min-w-0">
+                  <Link href={`/jobs/${j.id}`} className="font-bold hover:text-violet">{j.title}</Link>
+                  <p className="text-sm text-muted">{[j.companies?.name, j.city, j.job_type].filter(Boolean).join(' · ')}</p>
+                  {m.good[0] && <p className="text-xs text-[#166534]">✓ {m.good[0]}</p>}
+                </div>
+                <span className={`rounded-full px-3 py-1.5 text-sm font-bold ${matchClass(m.score)}`}>توافق {m.score.toLocaleString('ar-SA')}٪</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="rounded-[28px] border border-line bg-paper p-7">
+        <h2 className="mb-4 text-2xl font-bold">وظائف محفوظة</h2>
+        {saved.length === 0 ? (
+          <p className="text-muted">اضغط ♡ على أي وظيفة عشان تحفظها هنا.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {saved.map(({ jobs: j }) => (
+              <li key={j!.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <Link href={`/jobs/${j!.id}`} className="font-bold hover:text-violet">{j!.title}</Link>
+                  <p className="text-sm text-muted">{j!.companies?.name}{j!.is_open ? '' : ' · مغلقة'}</p>
+                </div>
+                <SavedJobButton jobId={j!.id} initialSaved />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <p className="text-center text-sm text-muted">
+        <Link href="/privacy" className="hover:text-ink">سياسة الخصوصية</Link> ·{' '}
+        <Link href="/account/delete" className="text-[#BE123C] hover:underline">حذف حسابي</Link>
+      </p>
     </div>
   );
 }

@@ -86,3 +86,14 @@ Authentication ← URL Configuration:
 - Every admin must enter a 6-digit code from an authenticator app (Google Authenticator) after the password. The first time, `/admin/2fa` shows a QR code to scan.
 - Lost phone? Remove the admin's factor in Supabase → SQL Editor, then they scan a new QR at next login:
   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'ADMIN_EMAIL');`
+
+## Hiried plan features (sql/008)
+
+- **Hiried Track:** applications.stage (received → seen → reviewing → shortlisted → interview_scheduled → accepted / rejected). Opening an applicant marks it "seen". Every change except "seen" emails the applicant, with an optional ready-made or custom message (Hiried Feedback). Daily cron reminds companies about applications with no reply for 3+ days.
+- **Job ads:** salary range, benefits, skills, years of experience, standard interview questions, optional practical task (Hiried Challenge).
+- **Hiried Match** (`src/lib/match.ts`): score + reasons from skills, education, experience, city, field. Guidance only, never filters anyone out. Used for sorting/comparing applicants and "jobs for you".
+- **Applicants:** saved jobs, suggested jobs, projects, expected salary, preferred job type, public job pages `/jobs/<id>`, account deletion `/account/delete`.
+- **Companies:** profile + public page `/companies/<id>`, verification request (CR number) → admin verifies → ✓ badge; interview evaluation form; candidate comparison.
+- **Reports:** signed-in users report jobs; admin closes the job or dismisses.
+- **Legal:** `/privacy`, `/terms`, terms checkbox on sign-up. Drafts: have a lawyer review them.
+- **Security:** companies table readable by users only through safe columns (no code hash, email, contract dates, CR number).

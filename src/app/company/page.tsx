@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { getMyCompany, JOB_TYPES } from '@/lib/company';
+import { getMyCompany } from '@/lib/company';
+import { JOB_TYPE_OPTIONS } from '@/lib/jobs';
+import { CompanyProfileForm } from './more-forms';
 import { nowMs } from '@/lib/codes';
 import { SignOutButton } from '@/app/auth/signout-button';
 import { PhotoUpload } from '@/app/photo-upload';
@@ -31,12 +33,15 @@ async function Dashboard() {
 
   const [{ data: jobsData }, { data: appsData }] = await Promise.all([
     supabase.from('jobs').select('id, title, city, job_type, education, is_open, created_at').eq('company_id', company.id).order('created_at', { ascending: false }),
-    supabase.from('applications').select('job_id'),
+    supabase.from('applications').select('job_id, stage, created_at'),
   ]);
   const jobs = (jobsData ?? []) as JobRow[];
   const counts = new Map<string, number>();
   for (const a of appsData ?? []) counts.set(a.job_id, (counts.get(a.job_id) ?? 0) + 1);
   const totalApps = [...counts.values()].reduce((x, y) => x + y, 0);
+  const waiting = (appsData ?? []).filter(
+    (a: { stage: string; created_at: string }) => ['received', 'seen'].includes(a.stage) && nowMs() - new Date(a.created_at).getTime() > 3 * DAY,
+  ).length;
 
   const daysLeft = Math.ceil((new Date(company.access_expires_at!).getTime() - nowMs()) / DAY);
   const expiry = new Date(company.access_expires_at!).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -46,12 +51,23 @@ async function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div>
-            <h1 className="text-4xl font-bold">{company.name}</h1>
-            <p className="mt-1 text-muted">لوحة الشركة</p>
+            <h1 className="text-4xl font-bold">
+              {company.name}
+              {company.verified_at && <span title="شركة موثّقة" className="mr-2 align-middle text-2xl text-violet">✓</span>}
+            </h1>
+            <p className="mt-1 text-muted">
+              لوحة الشركة · <Link href={`/companies/${company.id}`} className="text-violet hover:underline">صفحتكم العامة</Link>
+            </p>
           </div>
         </div>
         <SignOutButton />
       </div>
+
+      {waiting > 0 && (
+        <p role="status" className="rounded-2xl border border-[#FCD34D] bg-[#FEF3C7] p-4 text-[#92400E]">
+          عندكم {waiting.toLocaleString('ar-SA')} طلبات لها أكثر من ٣ أيام بدون رد. المتقدم يشوف حالة طلبه، فحدّثوها ولو باعتذار من القوالب الجاهزة.
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className={card}>
@@ -76,8 +92,16 @@ async function Dashboard() {
       </section>
 
       <section className={card}>
+        <h2 className="mb-4 text-xl font-bold">ملف الشركة والتوثيق</h2>
+        <CompanyProfileForm profile={{
+          description: company.description, website: company.website, city: company.city, cr_number: company.cr_number,
+          verified: !!company.verified_at, requested: !!company.verification_requested_at,
+        }} />
+      </section>
+
+      <section className={card}>
         <h2 className="mb-4 text-xl font-bold">انشروا وظيفة جديدة</h2>
-        <NewJobForm types={JOB_TYPES} />
+        <NewJobForm types={JOB_TYPE_OPTIONS} />
       </section>
 
       <section className={card}>

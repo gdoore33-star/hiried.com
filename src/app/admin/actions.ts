@@ -145,3 +145,31 @@ export async function regenerateCode(_prev: AdminState, formData: FormData): Pro
   refresh();
   return { code, companyName: company.name, emailed };
 }
+
+// --- Hiried Verified ----------------------------------------------------------
+
+export async function setCompanyVerified(formData: FormData): Promise<void> {
+  await requireRole('admin');
+  const verify = formData.get('verify') === '1';
+  await createAdminClient()
+    .from('companies')
+    .update(verify ? { verified_at: new Date().toISOString() } : { verified_at: null, verification_requested_at: null })
+    .eq('id', id(formData, 'company_id'));
+  refresh();
+}
+
+// Reports of fake jobs: close the job, or dismiss the report.
+export async function handleReport(formData: FormData): Promise<void> {
+  await requireRole('admin');
+  const admin = createAdminClient();
+  const reportId = id(formData, 'report_id');
+  const { data: report } = await admin.from('job_reports').select('id, job_id').eq('id', reportId).maybeSingle();
+  if (!report) return;
+  if (formData.get('close_job') === '1') {
+    await admin.from('jobs').update({ is_open: false }).eq('id', report.job_id);
+    await admin.from('job_reports').update({ status: 'closed' }).eq('job_id', report.job_id).eq('status', 'new');
+  } else {
+    await admin.from('job_reports').update({ status: 'closed' }).eq('id', report.id);
+  }
+  refresh();
+}

@@ -134,3 +134,38 @@ export function emailInterviewCancelled(to: string, jobTitle: string, when: Date
     ),
   );
 }
+
+// --- Hiried Track -------------------------------------------------------------
+
+export function emailStageUpdate(
+  to: string, name: string, jobTitle: string, companyName: string, stageLabel: string, message?: string | null,
+) {
+  const note = message
+    ? `<p style="background:#F6F3FF;border-radius:14px;padding:14px 18px;margin:16px 0">${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+       <p style="font-size:13px;color:#4B4766">رسالة من ${escapeHtml(companyName)}</p>`
+    : '';
+  return sendEmail(
+    to,
+    `تحديث على طلبك: ${jobTitle}`,
+    layout(
+      `أهلاً ${name || ''}`.trim(),
+      `<p>فيه تحديث على طلبك لوظيفة <b>${escapeHtml(jobTitle)}</b> في <b>${escapeHtml(companyName)}</b>:</p>
+       <p style="font-size:20px;font-weight:bold;color:#7C3AED">${escapeHtml(stageLabel)}</p>
+       ${note}`,
+      { text: 'تابع طلباتك', url: `${SITE_URL}/account` },
+    ),
+  );
+}
+
+export function emailCompanyPendingApplications(to: string, companyName: string, count: number) {
+  return sendEmail(
+    to,
+    `عندكم ${count} طلبات تنتظر ردكم`,
+    layout(
+      'متقدمين ينتظرون ردكم',
+      `<p>عند <b>${escapeHtml(companyName)}</b> <b>${count}</b> طلبات تقديم لها أكثر من ٣ أيام بدون تحديث.</p>
+       <p>المتقدم يشوف حالة طلبه في Hiried، والرد السريع (حتى لو اعتذار بقالب جاهز) يرفع ثقة الناس في شركتكم.</p>`,
+      { text: 'افتحوا لوحة الشركة', url: `${SITE_URL}/company` },
+    ),
+  );
+}

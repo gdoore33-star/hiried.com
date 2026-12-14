@@ -63,10 +63,10 @@ export async function scheduleInterview(_prev: InterviewState, formData: FormDat
     return { error: 'تعذر حفظ المقابلة.' };
   }
 
-  // Move the application to "interview" if that status exists.
-  const { data: statuses } = await supabase.rpc('application_statuses');
-  const interviewStatus = (Array.isArray(statuses) ? (statuses as string[]) : []).find((s) => /interview/i.test(s));
-  if (interviewStatus) await supabase.from('applications').update({ status: interviewStatus }).eq('id', app.id);
+  // Hiried Track: the interview email below tells the applicant, so no extra one.
+  const now = new Date().toISOString();
+  await admin.from('applications').update({ stage: 'interview_scheduled', stage_updated_at: now }).eq('id', app.id);
+  await admin.from('applications').update({ seen_at: now }).eq('id', app.id).is('seen_at', null);
 
   // Emails: confirmation now + reminder 30 minutes before, to both sides.
   const [{ data: cv }, { data: comp }] = await Promise.all([
@@ -104,11 +104,13 @@ export async function cancelInterview(formData: FormData): Promise<void> {
   const admin = createAdminClient();
   const { data: iv } = await admin
     .from('interviews')
-    .select('id, room_name, scheduled_at, applicant_id, reminder_email_ids, status, applications(jobs(title))')
+    .select('id, application_id, room_name, scheduled_at, applicant_id, reminder_email_ids, status, applications(jobs(title))')
     .eq('id', id).eq('company_id', company.id).maybeSingle();
   if (!iv || iv.status !== 'scheduled') return;
 
   await admin.from('interviews').update({ status: 'cancelled' }).eq('id', iv.id);
+  await admin.from('applications').update({ stage: 'shortlisted', stage_updated_at: new Date().toISOString() })
+    .eq('id', iv.application_id).eq('stage', 'interview_scheduled');
   await deleteRoom(iv.room_name);
   await Promise.all((iv.reminder_email_ids ?? []).map((rid: string) => cancelScheduledEmail(rid)));
 

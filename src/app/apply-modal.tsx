@@ -3,12 +3,12 @@ import { useActionState } from 'react';
 import Link from 'next/link';
 import { applyToJob, type ApplyState } from '@/app/account/actions';
 
-type Props = { jobId: string; title: string; company?: string | null; onClose: () => void };
+type Props = { jobId: string; title: string; company?: string | null; challenge?: string | null; onClose: () => void };
 
 const primary = 'rounded-full bg-violet px-8 py-3 font-bold text-white hover:bg-violet-dark disabled:opacity-60';
 const soft = 'rounded-full bg-mist px-6 py-3 font-medium text-ink hover:bg-line';
 
-export function ApplyModal({ jobId, title, company, onClose }: Props) {
+export function ApplyModal({ jobId, title, company, challenge, onClose }: Props) {
   const [state, action, pending] = useActionState<ApplyState, FormData>(applyToJob, undefined);
 
   let body: React.ReactNode;
@@ -22,7 +22,9 @@ export function ApplyModal({ jobId, title, company, onClose }: Props) {
         <p className="leading-relaxed text-muted">
           وصلنا طلبك على وظيفة <span className="font-bold text-violet">{title}</span>، وانرسلت سيرتك الذاتية معه.
           <br />
-          قبل موعد المقابلة المرئية بنص ساعة بتوصلك رسالة تذكير.
+          تقدر تتابع حالة طلبك خطوة بخطوة من حسابك، وبيوصلك إيميل مع كل تحديث.
+          <br />
+          وإذا انحددت لك مقابلة مرئية، بتوصلك رسالة تذكير قبلها بنص ساعة.
         </p>
         <div className="flex justify-center gap-3">
           <Link href="/account" className={primary}>تابع طلبك</Link>
@@ -54,6 +56,13 @@ export function ApplyModal({ jobId, title, company, onClose }: Props) {
         <p className="leading-relaxed text-muted">
           بنرسل سيرتك الذاتية المحفوظة في حسابك {company ? <>لـ <span className="font-bold text-ink">{company}</span></> : 'للشركة'} مع طلبك.
         </p>
+        {challenge && (
+          <label className="block space-y-2 rounded-2xl border border-line p-4">
+            <span className="block text-sm font-bold text-violet">اختبار عملي قصير من الشركة (اختياري، بس يرفع فرصتك)</span>
+            <span className="block whitespace-pre-line text-sm leading-relaxed">{challenge}</span>
+            <textarea name="challenge_answer" rows={4} maxLength={4000} className="w-full rounded-xl border border-line bg-mist px-4 py-3 text-ink focus:border-violet focus:outline-none" placeholder="اكتب إجابتك هنا" />
+          </label>
+        )}
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-mist p-4">
           <input type="checkbox" name="consent" required className="mt-1 h-5 w-5 accent-[#7C3AED]" />
           <span className="text-sm leading-relaxed">أوافق على مشاركة بياناتي وسيرتي الذاتية مع الشركة لغرض هذا التقديم فقط.</span>
@@ -69,7 +78,7 @@ export function ApplyModal({ jobId, title, company, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="apply-title" className="w-full max-w-lg space-y-6 rounded-[28px] border border-line bg-paper p-8 text-ink">
+      <div role="dialog" aria-modal="true" aria-labelledby="apply-title" className="max-h-[92vh] w-full max-w-lg space-y-6 overflow-y-auto rounded-[28px] border border-line bg-paper p-8 text-ink">
         <div className="flex items-center justify-between border-b border-line pb-4">
           <h3 id="apply-title" className="text-xl font-bold">التقديم على: <span className="text-violet">{title}</span></h3>
           <button onClick={onClose} aria-label="إغلاق" className="text-2xl text-muted hover:text-ink">✕</button>

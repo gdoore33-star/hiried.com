@@ -12,8 +12,8 @@ export function AdminShell({ children, who }: { children: ReactNode; who?: React
           <a href="#summary" className="rounded-[10px] px-3.5 py-3 text-[#C7CBDA] hover:bg-[#2A2F45] hover:text-white">ملخص اليوم</a>
           <a href="#requests" className="rounded-[10px] px-3.5 py-3 text-[#C7CBDA] hover:bg-[#2A2F45] hover:text-white">طلبات التعاقد</a>
           <a href="#companies" className="rounded-[10px] px-3.5 py-3 text-[#C7CBDA] hover:bg-[#2A2F45] hover:text-white">الشركات والأكواد</a>
-          <span className="px-3.5 py-3 text-[#6B7088]">المقابلات (قريباً)</span>
-          <span className="px-3.5 py-3 text-[#6B7088]">المتقدمين (قريباً)</span>
+          <a href="#reports" className="rounded-[10px] px-3.5 py-3 text-[#C7CBDA] hover:bg-[#2A2F45] hover:text-white">البلاغات</a>
+          <a href="#verify" className="rounded-[10px] px-3.5 py-3 text-[#C7CBDA] hover:bg-[#2A2F45] hover:text-white">التوثيق</a>
         </nav>
         {who && <div className="mt-auto border-t border-[#2A2F45] px-3 pt-4 text-sm text-[#A3A8BC]">{who}</div>}
       </aside>

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, hasAdminKey } from '@/lib/supabase/admin';
-import { emailContractReminder } from '@/lib/emails';
+import { emailCompanyPendingApplications, emailContractReminder } from '@/lib/emails';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -36,5 +36,33 @@ export async function GET(request: NextRequest) {
       sent++;
     }
   }
-  return NextResponse.json({ checked: companies?.length ?? 0, sent });
+
+  // Hiried Track: remind companies about applications with no reply for
+  // 3+ days (at most once every 3 days per application).
+  const cutoff = new Date(now - 3 * DAY).toISOString();
+  const { data: waiting } = await admin
+    .from('applications')
+    .select('id, company_reminded_at, jobs!inner(company_id, companies(name, email, status))')
+    .in('stage', ['received', 'seen'])
+    .lt('created_at', cutoff)
+    .limit(2000);
+  const byCompany = new Map<string, { name: string; email: string; ids: string[]; due: boolean }>();
+  for (const a of (waiting ?? []) as unknown as { id: string; company_reminded_at: string | null; jobs: { company_id: string; companies: { name: string; email: string | null; status: string } | null } }[]) {
+    const c = a.jobs?.companies;
+    if (!c?.email || c.status !== 'approved') continue;
+    const entry = byCompany.get(a.jobs.company_id) ?? { name: c.name, email: c.email, ids: [], due: false };
+    entry.ids.push(a.id);
+    if (!a.company_reminded_at || a.company_reminded_at < cutoff) entry.due = true;
+    byCompany.set(a.jobs.company_id, entry);
+  }
+  let companyReminders = 0;
+  for (const c of byCompany.values()) {
+    if (!c.due) continue;
+    if (await emailCompanyPendingApplications(c.email, c.name, c.ids.length)) {
+      await admin.from('applications').update({ company_reminded_at: new Date().toISOString() }).in('id', c.ids);
+      companyReminders++;
+    }
+  }
+
+  return NextResponse.json({ checked: companies?.length ?? 0, sent, companyReminders });
 }

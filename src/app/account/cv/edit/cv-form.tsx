@@ -3,13 +3,14 @@ import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { saveCv, type SaveState } from '@/app/account/actions';
 import { LANGUAGE_LEVELS, type Cv } from '@/lib/cv';
+import { JOB_TYPE_OPTIONS } from '@/lib/jobs';
 
 const input = 'w-full rounded-xl border border-line bg-mist px-4 py-3 text-ink placeholder:text-muted focus:border-violet focus:outline-none';
 const label = 'block space-y-1.5';
 const cap = 'text-sm text-muted';
 const card = 'space-y-4 rounded-[28px] border border-line bg-paper p-6';
 
-type ListKey = 'education' | 'experience' | 'courses' | 'languages';
+type ListKey = 'education' | 'experience' | 'courses' | 'languages' | 'projects';
 
 export function CvForm({ initial }: { initial: Cv }) {
   const [cv, setCv] = useState<Cv>(initial);
@@ -55,6 +56,22 @@ export function CvForm({ initial }: { initial: Cv }) {
       </section>
 
       <section className={card}>
+        <h2 className="text-xl font-bold">الوظيفة اللي تدور عليها</h2>
+        <p className="text-sm text-muted">نستخدمها نقترح لك وظائف تناسبك، ونوضح للشركة مدى توافقك.</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className={label}><span className={cap}>سنوات الخبرة</span>
+            <input inputMode="numeric" value={cv.years_experience ?? ''} onChange={(e) => set('years_experience', e.target.value === '' ? null : Number(e.target.value.replace(/[^\d]/g, '')) || 0)} className={input} dir="ltr" placeholder="0" /></label>
+          <label className={label}><span className={cap}>الراتب المتوقع (ريال شهرياً)</span>
+            <input inputMode="numeric" value={cv.expected_salary ?? ''} onChange={(e) => set('expected_salary', e.target.value === '' ? null : Number(e.target.value.replace(/[^\d]/g, '')) || 0)} className={input} dir="ltr" /></label>
+          <label className={label}><span className={cap}>نوع العمل المفضل</span>
+            <select value={cv.preferred_job_type} onChange={(e) => set('preferred_job_type', e.target.value)} className={input}>
+              <option value="">أي نوع</option>
+              {JOB_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select></label>
+        </div>
+      </section>
+
+      <section className={card}>
         <h2 className="text-xl font-bold">الشهادات</h2>
         {cv.education.map((ed, i) => (
           <div key={i} className="grid gap-3 rounded-2xl bg-mist p-4 sm:grid-cols-3">
@@ -83,6 +100,21 @@ export function CvForm({ initial }: { initial: Cv }) {
           </div>
         ))}
         {addBtn('experience', { title: '', company: '', period: '', details: '' }, 'أضف خبرة')}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-xl font-bold">المشاريع والأعمال السابقة</h2>
+        {cv.projects.map((pr, i) => (
+          <div key={i} className="space-y-3 rounded-2xl bg-mist p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input aria-label="اسم المشروع" placeholder="اسم المشروع" value={pr.name} onChange={(e) => setItem('projects', i, 'name', e.target.value)} className={input} />
+              <input aria-label="رابط" placeholder="رابط (اختياري)" value={pr.link} onChange={(e) => setItem('projects', i, 'link', e.target.value)} className={input} dir="ltr" />
+            </div>
+            <textarea aria-label="وصف المشروع" rows={2} placeholder="وش سويت فيه؟" value={pr.details} onChange={(e) => setItem('projects', i, 'details', e.target.value)} className={input} />
+            {removeBtn('projects', i)}
+          </div>
+        ))}
+        {addBtn('projects', { name: '', link: '', details: '' }, 'أضف مشروع')}
       </section>
 
       <section className={card}>

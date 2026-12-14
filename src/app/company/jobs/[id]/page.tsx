@@ -1,43 +1,46 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getMyCompany, JOB_TYPES, STATUS_LABELS } from '@/lib/company';
+import { getMyCompany } from '@/lib/company';
+import { JOB_TYPE_OPTIONS, fmtSalary } from '@/lib/jobs';
+import { computeMatch, matchClass } from '@/lib/match';
+import { cleanCv } from '@/lib/cv';
 import { toggleJob } from '../../actions';
-import { EditJobForm, StatusSelect } from '../../job-forms';
+import { EditJobForm, StageSelect } from '../../job-forms';
 import { CompanyShell, card } from '../../ui';
 import { InterviewControl } from '@/app/interview/schedule-form';
 import { fmtDateTimeAr } from '@/lib/email';
 import { nowMs } from '@/lib/codes';
 
-type AppRow = { id: string; applicant_id: string; status: string; created_at: string };
-type CvRow = { user_id: string; full_name: string; headline: string | null; city: string | null };
+type AppRow = { id: string; applicant_id: string; stage: string; created_at: string; stage_updated_at: string };
 
-async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
+async function JobDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sort?: string }> }) {
   const { id } = await params;
+  const { sort } = await searchParams;
   const { supabase, company, active } = await getMyCompany();
   if (!company || !active) notFound();
 
   const { data: job } = await supabase
     .from('jobs')
-    .select('id, title, description, city, job_type, education, is_open')
+    .select('id, title, description, city, job_type, education, is_open, salary_min, salary_max, benefits, skills, experience_years, interview_questions, challenge')
     .eq('id', id)
     .eq('company_id', company.id)
     .maybeSingle();
   if (!job) notFound();
 
-  const [{ data: appsData }, { data: statuses }] = await Promise.all([
-    supabase.from('applications').select('id, applicant_id, status, created_at').eq('job_id', id).order('created_at', { ascending: false }),
-    supabase.rpc('application_statuses'),
-  ]);
-  const apps = (appsData ?? []) as AppRow[];
+  const { data: appsData } = await supabase
+    .from('applications').select('id, applicant_id, stage, created_at, stage_updated_at').eq('job_id', id).order('created_at', { ascending: false });
+  let apps = (appsData ?? []) as AppRow[];
   const ids = apps.map((a) => a.applicant_id);
   const [{ data: cvsData }, { data: profilesData }] = ids.length
     ? await Promise.all([
-        supabase.from('cvs').select('user_id, full_name, headline, city').in('user_id', ids),
+        supabase.from('cvs').select('*').in('user_id', ids),
         supabase.from('profiles').select('id, avatar_url').in('id', ids),
       ])
     : [{ data: [] }, { data: [] }];
-  const cvs = new Map((cvsData as CvRow[] | null ?? []).map((c) => [c.user_id, c]));
+  const cvs = new Map(((cvsData ?? []) as Record<string, unknown>[]).map((c) => [c.user_id as string, { ...cleanCv(c), years_experience: c.years_experience as number | null }]));
+  const matches = new Map(apps.map((a) => [a.id, computeMatch(job, cvs.get(a.applicant_id) ?? null)]));
+  if (sort === 'match') apps = [...apps].sort((x, y) => (matches.get(y.id)?.score ?? 0) - (matches.get(x.id)?.score ?? 0));
   const appIds = apps.map((a) => a.id);
   const { data: ivData } = appIds.length
     ? await supabase.from('interviews').select('id, application_id, scheduled_at, duration_minutes')
@@ -52,13 +55,15 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   // datetime-local "min" in Riyadh time, 15 minutes from now
   const minValue = new Date(now + 3 * 3600000 + 15 * 60000).toISOString().slice(0, 16);
   const avatars = new Map((profilesData ?? []).map((p: { id: string; avatar_url: string | null }) => [p.id, p.avatar_url]));
-  const options = (Array.isArray(statuses) ? (statuses as string[]) : []).map((s) => ({ value: s, label: STATUS_LABELS[s] ?? s }));
 
   return (
     <div className="space-y-6">
       <Link href="/company" className="text-muted hover:text-ink">← لوحة الشركة</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">{job.title}</h1>
+        <div>
+          <h1 className="text-3xl font-bold">{job.title}</h1>
+          <p className="mt-1 text-muted">{[job.city, job.job_type, job.education, fmtSalary(job.salary_min, job.salary_max)].filter(Boolean).join(' · ')}</p>
+        </div>
         <form action={toggleJob}>
           <input type="hidden" name="job_id" value={job.id} />
           <input type="hidden" name="open" value={job.is_open ? '0' : '1'} />
@@ -69,7 +74,17 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <section className={card}>
-        <h2 className="mb-4 text-xl font-bold">المتقدمين ({apps.length.toLocaleString('ar-SA')})</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">المتقدمين ({apps.length.toLocaleString('ar-SA')})</h2>
+          {apps.length > 0 && (
+            <div className="flex flex-wrap gap-2 text-sm">
+              <Link href={`/company/jobs/${job.id}`} className={`rounded-full px-4 py-2 ${sort !== 'match' ? 'bg-ink text-sky' : 'bg-mist'}`}>الأحدث</Link>
+              <Link href={`/company/jobs/${job.id}?sort=match`} className={`rounded-full px-4 py-2 ${sort === 'match' ? 'bg-ink text-sky' : 'bg-mist'}`}>الأعلى توافقاً</Link>
+              <Link href={`/company/jobs/${job.id}/compare`} className="rounded-full bg-violet px-4 py-2 font-bold text-white">قارن المرشحين</Link>
+            </div>
+          )}
+        </div>
+        {apps.length > 0 && <p className="mb-2 text-xs text-muted">نسبة التوافق للاسترشاد فقط (المهارات، المؤهل، الخبرة، المدينة، المجال)، والقرار لكم.</p>}
         {apps.length === 0 && <p className="text-muted">ما فيه متقدمين للحين.</p>}
         <ul className="divide-y divide-line">
           {apps.map((a) => {
@@ -87,7 +102,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   <div className="min-w-0">
                     <p className="font-bold">{cv?.full_name ?? 'متقدم'}</p>
                     <p className="text-sm text-muted">
-                      {[cv?.headline, cv?.city].filter(Boolean).join(' · ')}
+                      {[cv?.headline, cv?.city, cv?.years_experience ? `${cv.years_experience} سنوات خبرة` : null].filter(Boolean).join(' · ')}
                       {' · '}
                       {new Date(a.created_at).toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })}
                     </p>
@@ -95,8 +110,11 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <InterviewControl applicationId={a.id} upcoming={upcoming.get(a.id) ?? null} minValue={minValue} />
-                  {options.length > 0 && <StatusSelect applicationId={a.id} current={a.status} options={options} />}
-                  <Link href={`/company/applicants/${a.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">السيرة الذاتية</Link>
+                  <span title={(matches.get(a.id)?.good ?? []).join(' · ')} className={`rounded-full px-3 py-2 text-sm font-bold ${matchClass(matches.get(a.id)?.score ?? 0)}`}>
+                    توافق {(matches.get(a.id)?.score ?? 0).toLocaleString('ar-SA')}٪
+                  </span>
+                  <StageSelect applicationId={a.id} current={a.stage} />
+                  <Link href={`/company/applicants/${a.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">الملف والتقييم</Link>
                 </div>
               </li>
             );
@@ -106,17 +124,17 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <section className={card}>
         <h2 className="mb-4 text-xl font-bold">تعديل الوظيفة</h2>
-        <EditJobForm job={job} types={JOB_TYPES} />
+        <EditJobForm job={job} types={JOB_TYPE_OPTIONS} />
       </section>
     </div>
   );
 }
 
-export default function JobPage({ params }: { params: Promise<{ id: string }> }) {
+export default function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sort?: string }> }) {
   return (
     <CompanyShell>
       <Suspense fallback={<p className="text-muted">جاري التحميل...</p>}>
-        <JobDetail params={params} />
+        <JobDetail params={params} searchParams={searchParams} />
       </Suspense>
     </CompanyShell>
   );

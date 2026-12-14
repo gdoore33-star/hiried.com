@@ -60,6 +60,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     return { error: `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.` };
   }
   if (password !== confirm) return { error: 'كلمتا المرور غير متطابقتين.' };
+  if (formData.get('accept_terms') !== 'on') return { error: 'لازم توافق على الشروط وسياسة الخصوصية.' };
 
   const supabase = await createClient();
   const origin = await siteOrigin();

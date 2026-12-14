@@ -30,6 +30,10 @@ export function SignupForm() {
       <Field label="تأكيد كلمة المرور">
         <input name="confirm_password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" className={inputClass} />
       </Field>
+      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+        <input type="checkbox" name="accept_terms" required className="mt-1 h-5 w-5 accent-[#7C3AED]" />
+        <span>أوافق على <Link href="/terms" target="_blank" className="text-violet">الشروط والأحكام</Link> و<Link href="/privacy" target="_blank" className="text-violet">سياسة الخصوصية</Link></span>
+      </label>
       <FormMessage error={state?.error} />
       <button type="submit" disabled={pending} className={buttonClass}>
         {pending ? 'جاري الإنشاء...' : 'إنشاء الحساب'}

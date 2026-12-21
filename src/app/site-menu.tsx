@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 
 const CONTACT_EMAIL = 'info@hiried.com';
@@ -31,10 +32,10 @@ export function SiteMenu() {
         className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-paper text-2xl text-ink hover:border-violet">
         ☰
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="القائمة">
+      {open && createPortal(
+        <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="القائمة">
           <button type="button" aria-label="إغلاق القائمة" onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/50" />
-          <nav className="absolute right-0 top-0 flex h-full w-[86%] max-w-sm flex-col overflow-y-auto bg-paper p-6 text-ink shadow-2xl">
+          <nav className="absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col overflow-y-auto bg-paper p-6 text-ink shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
               <span className="text-2xl font-bold">Hiried<span className="text-violet">.</span></span>
               <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق" className="flex h-11 w-11 items-center justify-center rounded-full bg-mist text-xl">✕</button>
@@ -65,7 +66,8 @@ export function SiteMenu() {
 
             <p className="mt-auto pt-8 text-center text-muted">صُنع في السعودية 🇸🇦</p>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

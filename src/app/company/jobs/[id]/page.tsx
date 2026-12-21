@@ -1,9 +1,10 @@
-import { Suspense } from 'react';
+import { Fragment, Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getMyCompany } from '@/lib/company';
 import { JOB_TYPE_OPTIONS, fmtSalary } from '@/lib/jobs';
-import { computeMatch, matchClass } from '@/lib/match';
+import { computeMatch, matchClass, tierOf } from '@/lib/match';
+import { NewSessionForm } from '@/app/company/sessions/session-forms';
 import { cleanCv } from '@/lib/cv';
 import { toggleJob } from '../../actions';
 import { EditJobForm, StageSelect } from '../../job-forms';
@@ -40,7 +41,21 @@ async function JobDetail({ params, searchParams }: { params: Promise<{ id: strin
     : [{ data: [] }, { data: [] }];
   const cvs = new Map(((cvsData ?? []) as Record<string, unknown>[]).map((c) => [c.user_id as string, { ...cleanCv(c), years_experience: c.years_experience as number | null }]));
   const matches = new Map(apps.map((a) => [a.id, computeMatch(job, cvs.get(a.applicant_id) ?? null)]));
-  if (sort === 'match') apps = [...apps].sort((x, y) => (matches.get(y.id)?.score ?? 0) - (matches.get(x.id)?.score ?? 0));
+  // Main candidates (60%+) first, then backups (30–59%), then older low matches.
+  const rank = { primary: 0, backup: 1, low: 2 } as const;
+  const tierFor = (id: string) => tierOf(matches.get(id)?.score ?? 0);
+  apps = [...apps].sort((x, y) =>
+    rank[tierFor(x.id)] - rank[tierFor(y.id)] ||
+    (sort === 'match' ? (matches.get(y.id)?.score ?? 0) - (matches.get(x.id)?.score ?? 0) : 0));
+  const TIER_TITLE = {
+    primary: 'المرشحون الأساسيون (توافق ٦٠٪ فأكثر)',
+    backup: 'مرشحون احتياط (توافق ٣٠–٥٩٪): ارجعوا لهم إذا ما تم التوظيف من الأساسيين',
+    low: 'توافق أقل من ٣٠٪ (قدّموا قبل تفعيل الحد الأدنى)',
+  };
+
+  const { data: sessionsData } = await supabase
+    .from('interview_sessions').select('id, starts_at, ends_at, status').eq('job_id', id).eq('status', 'scheduled').order('starts_at');
+  const sessions = (sessionsData ?? []).filter((x: { ends_at: string }) => new Date(x.ends_at).getTime() + 3600000 > nowMs());
   const appIds = apps.map((a) => a.id);
   const { data: ivData } = appIds.length
     ? await supabase.from('interviews').select('id, application_id, scheduled_at, duration_minutes')
@@ -87,11 +102,17 @@ async function JobDetail({ params, searchParams }: { params: Promise<{ id: strin
         {apps.length > 0 && <p className="mb-2 text-xs text-muted">نسبة التوافق للاسترشاد فقط (المهارات، المؤهل، الخبرة، المدينة، المجال)، والقرار لكم.</p>}
         {apps.length === 0 && <p className="text-muted">ما فيه متقدمين للحين.</p>}
         <ul className="divide-y divide-line">
-          {apps.map((a) => {
+          {apps.map((a, idx) => {
             const cv = cvs.get(a.applicant_id);
+            const tier = tierFor(a.id);
+            const heading = idx === 0 || tierFor(apps[idx - 1].id) !== tier
+              ? <p className={`pb-2 pt-5 text-sm font-bold ${tier === 'primary' ? 'text-[#166534]' : tier === 'backup' ? 'text-[#92400E]' : 'text-muted'}`}>{TIER_TITLE[tier]}</p>
+              : null;
             const avatar = avatars.get(a.applicant_id);
             return (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+              <Fragment key={a.id}>
+              {heading}
+              <li className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-mist">
                     {avatar && (
@@ -117,9 +138,28 @@ async function JobDetail({ params, searchParams }: { params: Promise<{ id: strin
                   <Link href={`/company/applicants/${a.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">الملف والتقييم</Link>
                 </div>
               </li>
+              </Fragment>
             );
           })}
         </ul>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-xl font-bold">يوم المقابلات وصالة الانتظار</h2>
+        <p className="mb-4 mt-1 text-sm text-muted">
+          حددوا يوم وساعات للمقابلات، وادعوا المتقدمين. كل واحد يدخل ينتظر في صالة الانتظار، وأنتم تدخّلونه بدوره.
+        </p>
+        {sessions.length > 0 && (
+          <ul className="mb-5 space-y-2">
+            {sessions.map((x: { id: string; starts_at: string; ends_at: string }) => (
+              <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-mist p-4">
+                <span className="font-bold">{fmtDateTimeAr(new Date(x.starts_at))} ← {new Date(x.ends_at).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</span>
+                <Link href={`/company/sessions/${x.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">افتح الجلسة</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <NewSessionForm jobId={job.id} minDate={new Date(nowMs() + 3 * 3600000).toISOString().slice(0, 10)} />
       </section>
 
       <section className={card}>

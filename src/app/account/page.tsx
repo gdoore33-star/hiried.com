@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SignOutButton } from '@/app/auth/signout-button';
 import { PhotoUpload } from '@/app/photo-upload';
@@ -66,12 +67,25 @@ async function AccountHome() {
     supabase.from('saved_jobs').select('job_id, jobs(id, title, is_open, companies(name))').eq('user_id', user.id).order('created_at', { ascending: false }),
     supabase.from('jobs').select('id, title, city, job_type, education, skills, experience_years, companies(name)').eq('is_open', true).order('created_at', { ascending: false }).limit(150),
   ]);
+  const { data: myInvites } = await supabase
+    .from('session_invites').select('session_id, position, status').eq('applicant_id', user.id).eq('status', 'invited');
+  // Session details through the server key, only for this user's own invites.
+  const { data: sessionRows } = (myInvites ?? []).length
+    ? await createAdminClient().from('interview_sessions')
+        .select('id, starts_at, ends_at, status, jobs(title), companies(name)').in('id', (myInvites ?? []).map((i) => i.session_id))
+    : { data: [] };
+  const sessionById = new Map((sessionRows ?? []).map((r: { id: string }) => [r.id, r]));
+  const sessionInvites = (myInvites ?? []).map((i) => ({ ...i, interview_sessions: sessionById.get(i.session_id) ?? null }));
   const cv = cvRow ? { ...cleanCv(cvRow), years_experience: (cvRow as { years_experience?: number | null }).years_experience ?? null } : null;
   const now = nowMs();
   const interviews = ((ivs ?? []) as unknown as {
     id: string; scheduled_at: string; duration_minutes: number;
     companies: { name: string } | null; applications: { jobs: { title: string } | null } | null;
   }[]).filter((iv) => new Date(iv.scheduled_at).getTime() + (iv.duration_minutes + 60) * 60000 > now);
+  const sessionDays = ((sessionInvites ?? []) as unknown as {
+    session_id: string; position: number;
+    interview_sessions: { starts_at: string; ends_at: string; status: string; jobs: { title: string } | null; companies: { name: string } | null } | null;
+  }[]).filter((x) => x.interview_sessions?.status === 'scheduled' && new Date(x.interview_sessions.ends_at).getTime() + 3600000 > now);
   const applications = (apps ?? []) as unknown as AppRow[];
   const applied = new Set(applications.map((a) => a.jobs?.id));
   const saved = ((savedData ?? []) as unknown as { job_id: string; jobs: { id: string; title: string; is_open: boolean; companies: { name: string } | null } | null }[])
@@ -94,6 +108,23 @@ async function AccountHome() {
         </div>
         <SignOutButton />
       </div>
+
+      {sessionDays.length > 0 && (
+        <section className="rounded-[28px] bg-sky p-7 text-sky-ink">
+          <h2 className="text-2xl font-bold">دعوات المقابلة</h2>
+          <ul className="mt-4 space-y-3">
+            {sessionDays.map((x) => (
+              <li key={x.session_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/70 p-4">
+                <div>
+                  <p className="font-bold text-ink">{x.interview_sessions?.jobs?.title ?? 'وظيفة'} · {x.interview_sessions?.companies?.name ?? ''}</p>
+                  <p className="text-sm">{fmtDateTimeAr(new Date(x.interview_sessions!.starts_at))} · دورك رقم {x.position}</p>
+                </div>
+                <Link href={`/session/${x.session_id}`} className="rounded-full bg-ink px-5 py-2.5 font-bold text-sky">صالة الانتظار</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {interviews.length > 0 && (
         <section className="rounded-[28px] bg-sky p-7 text-sky-ink">

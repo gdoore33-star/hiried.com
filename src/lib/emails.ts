@@ -169,3 +169,52 @@ export function emailCompanyPendingApplications(to: string, companyName: string,
     ),
   );
 }
+
+// --- Interview day with a waiting room ---------------------------------------
+
+type SessionMail = { to: string; name: string; jobTitle: string; companyName: string; start: Date; end: Date; sessionId: string };
+
+function sessionWindow(m: SessionMail) {
+  const endTime = m.end.toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+  return `${fmtDateTimeAr(m.start)} حتى ${endTime}`;
+}
+
+export function emailSessionInvite(m: SessionMail) {
+  return sendEmail(
+    m.to,
+    `دعوة لمقابلة مرئية: ${m.jobTitle}`,
+    layout(
+      'تمت دعوتك لمقابلة مرئية',
+      `<p>دعتك <b>${escapeHtml(m.companyName)}</b> لمقابلة مرئية على وظيفة <b>${escapeHtml(m.jobTitle)}</b>.</p>
+       <p style="font-size:18px"><b>${sessionWindow(m)}</b> (بتوقيت السعودية)</p>
+       <p>ادخل من الرابط في الوقت المحدد، وانتظر في صالة الانتظار حتى يدخلك فريق التوظيف بدورك.
+       تقدر تجرب الكاميرا والمايك قبل الدخول، وما تحتاج تحمّل أي برنامج.</p>
+       <p>قبل الموعد بنصف ساعة بتوصلك رسالة تذكير.</p>`,
+      { text: 'رابط صالة الانتظار', url: `${SITE_URL}/session/${m.sessionId}` },
+    ),
+  );
+}
+
+export function scheduleSessionReminder(m: SessionMail) {
+  const sendAt = new Date(m.start.getTime() - 30 * 60 * 1000);
+  if (sendAt.getTime() < Date.now() + 2 * 60 * 1000) return Promise.resolve(null);
+  return sendEmailWithId(
+    m.to,
+    'تذكير: مقابلتك بعد نصف ساعة',
+    layout(
+      'مقابلتك بعد نصف ساعة',
+      `<p>تذكير بالمقابلة المرئية مع <b>${escapeHtml(m.companyName)}</b> على وظيفة <b>${escapeHtml(m.jobTitle)}</b>: ${sessionWindow(m)}.</p>
+       <p>جهّز مكاناً هادئاً، وتأكد من الكاميرا والمايك والإنترنت، وادخل صالة الانتظار في الوقت.</p>`,
+      { text: 'ادخل صالة الانتظار', url: `${SITE_URL}/session/${m.sessionId}` },
+    ),
+    sendAt,
+  );
+}
+
+export function emailSessionCancelled(to: string, jobTitle: string, start: Date) {
+  return sendEmail(
+    to,
+    `تم إلغاء المقابلة: ${jobTitle}`,
+    layout('تم إلغاء موعد المقابلة', `<p>تم إلغاء المقابلة المرئية على وظيفة <b>${escapeHtml(jobTitle)}</b> اللي كانت ${fmtDateTimeAr(start)}.</p>`),
+  );
+}

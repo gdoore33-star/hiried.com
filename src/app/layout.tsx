@@ -15,7 +15,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${readex.variable} h-full antialiased`}>
+    <html lang="ar" dir="rtl" className={`${readex.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Apply the saved dark-mode choice before the page paints. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('hiried-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}" }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

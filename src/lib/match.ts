@@ -107,3 +107,14 @@ export function matchClass(score: number): string {
   if (score >= 50) return 'bg-sky text-sky-ink';
   return 'bg-mist text-muted';
 }
+
+// Below this the application is refused; from here to PRIMARY_MATCH the
+// applicant is a backup candidate; from PRIMARY_MATCH up, a main candidate.
+export const MIN_MATCH = 30;
+export const PRIMARY_MATCH = 60;
+
+export function tierOf(score: number): 'primary' | 'backup' | 'low' {
+  if (score >= PRIMARY_MATCH) return 'primary';
+  if (score >= MIN_MATCH) return 'backup';
+  return 'low';
+}

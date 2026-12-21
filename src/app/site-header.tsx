@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { HOME_FOR, useViewer } from '@/lib/use-viewer';
+import { SiteMenu } from './site-menu';
 
 // Shared top bar for the public site. No admin link: the admin panel
 // lives on its own address.
@@ -19,6 +20,7 @@ export function SiteHeader() {
         <Link href={home.href} className="rounded-full bg-ink px-6 py-3 font-bold text-sky hover:bg-[#2A2550]">
           {home.label}
         </Link>
+        <SiteMenu />
       </nav>
     </header>
   );

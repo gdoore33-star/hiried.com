@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Hiried — bold & bright theme: white, violet, light blue */
-@theme inline {
+@theme {
   --color-ink: #14112B;        /* main text, dark buttons */
   --color-paper: #FFFFFF;      /* page background, cards */
   --color-mist: #F6F3FF;       /* inputs, soft surfaces */
@@ -17,6 +17,24 @@
 }
 
 body {
-  background: #FFFFFF;
-  color: #14112B;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
+
+/* Dark mode (☰ menu). The palette flips; dark buttons stay dark. */
+html.dark {
+  color-scheme: dark;
+  --color-ink: #F1EEFF;
+  --color-paper: #110E22;
+  --color-mist: #1C1838;
+  --color-line: #3A3366;
+  --color-lilac: #4C3D8F;
+  --color-muted: #B9B3DA;
+  --color-sky-ink: #E0F2FE;
+}
+html.dark .bg-ink { background-color: #2A2550; }
+html.dark .bg-white,
+html.dark .bg-white\/70,
+html.dark .bg-white\/80 { background-color: #1C1838; }
+html.dark .bg-sky { background-color: #0C4A6E; }
+html.dark .text-sky-ink { color: #E0F2FE; }

@@ -6,12 +6,13 @@ import { requireRole } from '@/lib/auth';
 import { cleanCv } from '@/lib/cv';
 import { isOwnStorageUrl } from '@/lib/storage-url';
 import { emailApplicationReceived } from '@/lib/emails';
+import { computeMatch, MIN_MATCH } from '@/lib/match';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { deleteRoom } from '@/lib/daily';
 import { cancelScheduledEmail } from '@/lib/email';
 
 export type SaveState = { error?: string } | undefined;
-export type ApplyState = { error?: string; done?: boolean; needsLogin?: boolean; needsCv?: boolean } | undefined;
+export type ApplyState = { error?: string; gaps?: string[]; done?: boolean; needsLogin?: boolean; needsCv?: boolean } | undefined;
 
 export async function saveCv(_prev: SaveState, formData: FormData): Promise<SaveState> {
   const user = await requireRole('applicant');
@@ -52,24 +53,39 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
     return { error: 'التقديم على الوظائف للمتقدمين بس. حسابك حساب شركة أو أدمن.' };
   }
 
-  const { data: cv } = await supabase.from('cvs').select('user_id').eq('user_id', user.id).maybeSingle();
-  if (!cv) return { needsCv: true };
+  const { data: cvRow } = await supabase.from('cvs').select('*').eq('user_id', user.id).maybeSingle();
+  if (!cvRow) return { needsCv: true };
 
   if (!consent) return { error: 'لازم توافق على مشاركة بياناتك مع الشركة عشان نرسل طلبك.' };
 
-  const { error } = await supabase
+  // Hiried Match at apply time: below 30% the application is refused, with the reasons.
+  const { data: jobReq } = await supabase
+    .from('jobs').select('id, title, city, job_type, education, skills, experience_years, is_open').eq('id', jobId).maybeSingle();
+  if (!jobReq || !jobReq.is_open) return { error: 'الوظيفة غير متاحة.' };
+  const cvForMatch = { ...cleanCv(cvRow), years_experience: (cvRow as { years_experience?: number | null }).years_experience ?? null };
+  const match = computeMatch(jobReq, cvForMatch);
+  const hasRequirements = !!(jobReq.education || jobReq.experience_years || (jobReq.skills ?? []).length);
+  if (hasRequirements && match.score < MIN_MATCH) {
+    return {
+      error: `ملفك يطابق متطلبات هذي الوظيفة بنسبة ${match.score}٪ بس، والحد الأدنى للتقديم ${MIN_MATCH}٪.`,
+      gaps: match.gaps,
+    };
+  }
+
+  // Inserted by the server (applicants can't insert directly since sql/010).
+  const { error } = await createAdminClient()
     .from('applications')
-    .insert({ job_id: jobId, applicant_id: user.id, consent_given: true, challenge_answer: challengeAnswer || null });
+    .insert({
+      job_id: jobReq.id, applicant_id: user.id, consent_given: true,
+      challenge_answer: challengeAnswer || null, match_score: match.score,
+    });
   if (error) {
     if (error.code === '23505') return { error: 'قدّمت على هالوظيفة من قبل. تقدر تتابع طلبك من حسابك.' };
     return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
   }
 
   if (user.email) {
-    const [{ data: job }, { data: cvRow }] = await Promise.all([
-      supabase.from('jobs').select('title, companies(name)').eq('id', jobId).maybeSingle(),
-      supabase.from('cvs').select('full_name').eq('user_id', user.id).maybeSingle(),
-    ]);
+    const { data: job } = await supabase.from('jobs').select('title, companies(name)').eq('id', jobId).maybeSingle();
     const companyName = (job?.companies as unknown as { name: string } | null)?.name;
     await emailApplicationReceived(user.email, cvRow?.full_name ?? '', job?.title ?? 'الوظيفة', companyName);
   }

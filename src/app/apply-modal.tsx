@@ -67,7 +67,15 @@ export function ApplyModal({ jobId, title, company, challenge, onClose }: Props)
           <input type="checkbox" name="consent" required className="mt-1 h-5 w-5 accent-[#7C3AED]" />
           <span className="text-sm leading-relaxed">أوافق على مشاركة بياناتي وسيرتي الذاتية مع الشركة لغرض هذا التقديم فقط.</span>
         </label>
-        {state?.error && <p role="alert" className="text-center text-sm text-[#BE123C]">{state.error}</p>}
+        {state?.error && (
+          <div role="alert" className="space-y-2 rounded-2xl bg-[#FEF2F2] p-4 text-sm text-[#BE123C]">
+            <p className="font-bold">{state.error}</p>
+            {state.gaps && state.gaps.length > 0 && (
+              <ul className="space-y-1 text-ink">{state.gaps.map((g) => <li key={g}>• {g}</li>)}</ul>
+            )}
+            {state.gaps && <p className="text-muted">إذا عندك هالمتطلبات، حدّث سيرتك الذاتية وجرّب مرة ثانية.</p>}
+          </div>
+        )}
         <div className="flex gap-3">
           <button type="submit" disabled={pending} className={`flex-1 ${primary}`}>{pending ? 'جاري الإرسال...' : 'قدّم الحين'}</button>
           <button type="button" onClick={onClose} className={soft}>إلغاء</button>

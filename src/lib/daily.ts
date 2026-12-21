@@ -38,6 +38,20 @@ export async function createRoom(start: Date, durationMinutes: number) {
   });
 }
 
+// A waiting-room session: applicants join without a token and "knock";
+// HR (owner token) lets them in one at a time. Opens 15 minutes early.
+export async function createSessionRoom(start: Date, end: Date) {
+  const nbf = Math.floor(start.getTime() / 1000) - 15 * 60;
+  const exp = Math.floor(end.getTime() / 1000) + 60 * 60;
+  return call<{ name: string; url: string }>('/rooms', {
+    method: 'POST',
+    body: JSON.stringify({
+      privacy: 'private',
+      properties: { nbf, exp, eject_at_room_exp: true, enable_prejoin_ui: true, enable_knocking: true, max_participants: 50 },
+    }),
+  });
+}
+
 export async function deleteRoom(name: string) {
   await call(`/rooms/${encodeURIComponent(name)}`, { method: 'DELETE' });
 }

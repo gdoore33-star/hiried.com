@@ -3,10 +3,7 @@ export const LOCALES = [
   { code: 'ar', label: 'العربية', dir: 'rtl' },
   { code: 'en', label: 'English', dir: 'ltr' },
   { code: 'ur', label: 'اردو', dir: 'rtl' },
-  { code: 'hi', label: 'हिन्दी', dir: 'ltr' },
-  { code: 'bn', label: 'বাংলা', dir: 'ltr' },
-  { code: 'tl', label: 'Filipino', dir: 'ltr' },
-  { code: 'id', label: 'Bahasa Indonesia', dir: 'ltr' },
+  { code: 'fr', label: 'Français', dir: 'ltr' },
   { code: 'zh', label: '中文', dir: 'ltr' },
 ] as const;
 
@@ -24,7 +21,7 @@ export function dirOf(locale: Locale): 'rtl' | 'ltr' {
 
 // Digits and dates: Arabic script locales keep Arabic digits.
 export function numberLocale(locale: Locale): string {
-  return locale === 'ar' ? 'ar-SA' : locale === 'ur' ? 'ur-PK' : 'en-US';
+  return locale === 'ar' ? 'ar-SA' : locale === 'ur' ? 'ur-PK' : locale === 'fr' ? 'fr-FR' : 'en-US';
 }
 
 export type Dict = Record<string, string>;

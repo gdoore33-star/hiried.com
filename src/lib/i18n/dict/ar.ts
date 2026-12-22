@@ -225,6 +225,6 @@ const ar: Record<string, string> = {
   'fc.request': 'اطلبوا كود التعاقد',
   'fc.haveCode': 'لديكم كود؟ ادخلوا',
   'legal.arabicOnly': 'هذه الصفحة متاحة باللغة العربية حالياً.',
-  'legal.updated': 'آخر تحديث: {d}',
+  'legal.deleteAccount': 'حذف الحساب', 'legal.updated': 'آخر تحديث: {d}',
 };
 export default ar;

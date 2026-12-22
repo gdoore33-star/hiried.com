@@ -82,6 +82,6 @@ const en: Record<string, string> = {
   'fc.s4t': 'Set an interview day', 'fc.s4': 'Pick a day and hours and invite your main candidates; they wait in the waiting room and you let them in one by one.',
   'fc.s5t': 'Evaluate and decide', 'fc.s5': 'An evaluation form for each candidate, side-by-side comparison, and ready-made acceptance and decline messages.',
   'fc.request': 'Request an access code', 'fc.haveCode': 'Have a code? Sign in',
-  'legal.arabicOnly': 'This page is currently available in Arabic only.', 'legal.updated': 'Last updated: {d}',
+  'legal.arabicOnly': 'This page is currently available in Arabic only.', 'legal.deleteAccount': 'Delete my account', 'legal.updated': 'Last updated: {d}',
 };
 export default en;

@@ -29,7 +29,7 @@ export function SiteMenu() {
   return (
     <>
       <button type="button" onClick={() => { setDark(document.documentElement.classList.contains('dark')); setOpen(true); }} aria-label="القائمة" aria-expanded={open}
-        className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-paper text-2xl text-ink hover:border-violet">
+        className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/40 text-2xl text-white hover:bg-white/10">
         ☰
       </button>
       {open && createPortal(
@@ -37,7 +37,7 @@ export function SiteMenu() {
           <button type="button" aria-label="إغلاق القائمة" onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/50" />
           <nav className="absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col overflow-y-auto bg-paper p-6 text-ink shadow-2xl">
             <div className="mb-6 flex items-center justify-between">
-              <span className="text-2xl font-bold">Hiried<span className="text-violet">.</span></span>
+              <span className="text-2xl font-bold">Hiried</span>
               <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق" className="flex h-11 w-11 items-center justify-center rounded-full bg-mist text-xl">✕</button>
             </div>
             <div className="space-y-1" onClick={() => setOpen(false)}>

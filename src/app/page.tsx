@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { SiteHeader, BoldShapes } from './site-header';
+import { SiteHeader, PalmShape } from './site-header';
 import { ApplyModal } from './apply-modal';
 import { useViewer } from '@/lib/use-viewer';
 import Link from 'next/link';
@@ -21,13 +21,6 @@ type Job = {
   challenge?: string | null;
   companies: { id: string; name: string; logo_url?: string | null; verified_at?: string | null } | null;
 };
-
-// Card looks cycle through the three accent styles of the design.
-const CARD_STYLES = [
-  { card: 'bg-violet text-white', meta: 'text-[#EDE9FE]', btn: 'bg-white text-ink hover:bg-[#EDE9FE]' },
-  { card: 'bg-sky text-ink', meta: 'text-sky-ink', btn: 'bg-ink text-sky hover:bg-[#2A2550]' },
-  { card: 'bg-paper border border-line text-ink', meta: 'text-muted', btn: 'bg-ink text-sky hover:bg-[#2A2550]' },
-];
 
 export default function Home() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -69,33 +62,29 @@ export default function Home() {
     (!jobType || j.job_type === jobType) &&
     (!education || j.education === education));
   const clearAll = () => { setQuery(''); setCity(''); setJobType(''); setEducation(''); };
-  const filterClass = 'min-h-[44px] rounded-full border border-line bg-paper px-4 text-sm text-ink focus:border-violet focus:outline-none';
+
+  const filterClass = 'min-h-[44px] w-full rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-violet focus:outline-none';
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-paper text-ink">
-      <BoldShapes />
+    <main className="relative min-h-screen bg-mist/40 text-ink">
       <SiteHeader />
 
-      <section className="relative z-10 max-w-3xl px-6 pb-14 pt-12 sm:px-16 sm:pt-16">
-        <p className="mb-5 inline-block rounded-full border border-line bg-paper px-4 py-2 text-sm text-violet">
-          منصة توظيف بمقابلات فيديو مباشرة
-        </p>
-        <h1 className="text-5xl font-bold leading-tight sm:text-7xl sm:leading-[1.1]">
-          وظيفتك الجاية
-          <br />
-          <span className="text-violet">تبدأ من هنا</span>
-        </h1>
-        <p className="mb-9 mt-6 text-lg leading-relaxed text-muted sm:text-xl">
-          {role === 'company'
-            ? 'انشروا وظائفكم واستقبلوا المتقدمين وسيرهم الذاتية من لوحة الشركة.'
-            : role === 'admin'
-              ? 'هذي الواجهة العامة للموقع كما يشوفها الزوار.'
-              : 'قدّم بضغطة، وتابع طلبك خطوة بخطوة، وسوّ سيرتك الذاتية باحتراف.'}
-        </p>
+      <section className="relative overflow-hidden bg-violet px-6 pb-16 pt-10 text-white sm:px-16">
+        <PalmShape fill="#F6EFE3" className="pointer-events-none absolute -top-8 left-6 h-[440px] w-[400px] opacity-[0.14] blur-[1.5px] sm:left-16" />
+        <div className="relative max-w-3xl">
+          <h1 className="text-4xl font-bold leading-snug sm:text-5xl">وظيفتك القادمة تبدأ من هنا</h1>
+          <p className="mb-8 mt-4 text-lg leading-relaxed text-[#CFE3DA]">
+            {role === 'company'
+              ? 'انشروا وظائفكم واستقبلوا المتقدمين وسيرهم الذاتية من لوحة الشركة.'
+              : role === 'admin'
+                ? 'هذه هي الواجهة العامة للموقع كما يراها الزوار.'
+                : 'قدّم بنقرة واحدة، وتابع طلبك خطوة بخطوة، وأجرِ مقابلتك بالفيديو مباشرة من متصفحك.'}
+          </p>
+        </div>
         <form
           role="search"
           onSubmit={(e) => { e.preventDefault(); document.getElementById('jobs')?.scrollIntoView({ behavior: 'smooth' }); }}
-          className="flex gap-3 rounded-2xl border-2 border-violet bg-paper p-2.5"
+          className="relative grid max-w-4xl gap-2 rounded-2xl bg-paper p-2.5 sm:grid-cols-[2fr_1fr_auto]"
         >
           <label htmlFor="job-search" className="sr-only">ابحث عن وظيفة</label>
           <input
@@ -103,84 +92,78 @@ export default function Home() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="المسمى الوظيفي أو المهارة"
-            className="min-w-0 flex-1 bg-transparent px-4 py-3 text-lg text-ink placeholder:text-muted focus:outline-none"
+            className="min-w-0 bg-transparent px-4 py-3 text-lg text-ink placeholder:text-muted focus:outline-none"
           />
-          <button type="submit" className="min-h-[52px] rounded-xl bg-violet px-8 text-lg font-bold text-white hover:bg-violet-dark">
+          <label htmlFor="hero-city" className="sr-only">المدينة</label>
+          <select id="hero-city" value={city} onChange={(e) => setCity(e.target.value)}
+            className="min-h-[48px] border-line bg-transparent px-3 text-ink focus:outline-none sm:border-r">
+            <option value="">كل المدن</option>
+            {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <button type="submit" className="min-h-[52px] rounded-xl bg-sky px-8 text-lg font-bold text-sky-ink hover:brightness-95">
             ابحث
           </button>
         </form>
       </section>
 
-      <section id="jobs" className="relative z-10 px-6 pb-20 pt-6 sm:px-16">
-        <div className="mb-6 flex items-baseline justify-between">
-          <h2 className="text-3xl font-bold">وظائف متاحة الحين</h2>
-          {filtering && <button onClick={clearAll} className="text-violet hover:underline">مسح البحث</button>}
-        </div>
-        <div className="mb-6 flex flex-wrap gap-2">
-          <label className="sr-only" htmlFor="f-city">المدينة</label>
-          <select id="f-city" value={city} onChange={(e) => setCity(e.target.value)} className={filterClass}>
-            <option value="">كل المدن</option>
-            {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="f-type">نوع الدوام</label>
-          <select id="f-type" value={jobType} onChange={(e) => setJobType(e.target.value)} className={filterClass}>
-            <option value="">كل أنواع الدوام</option>
-            {JOB_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="f-edu">المؤهل</label>
-          <select id="f-edu" value={education} onChange={(e) => setEducation(e.target.value)} className={filterClass}>
-            <option value="">أي مؤهل</option>
-            {EDUCATION_LEVELS.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
+      <section id="jobs" className="relative grid gap-6 px-6 pb-20 pt-8 sm:px-16 lg:grid-cols-[260px_1fr]">
+        <aside className="h-fit space-y-4 rounded-2xl border border-line bg-paper p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold">تصفية النتائج</h2>
+            {filtering && <button onClick={clearAll} className="text-sm text-violet hover:underline">مسح</button>}
+          </div>
+          <label className="block space-y-1.5"><span className="text-sm text-muted">نوع الدوام</span>
+            <select value={jobType} onChange={(e) => setJobType(e.target.value)} className={filterClass}>
+              <option value="">كل أنواع الدوام</option>
+              {JOB_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select></label>
+          <label className="block space-y-1.5"><span className="text-sm text-muted">المؤهل</span>
+            <select value={education} onChange={(e) => setEducation(e.target.value)} className={filterClass}>
+              <option value="">أي مؤهل</option>
+              {EDUCATION_LEVELS.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select></label>
+        </aside>
 
-        {loading && <p className="text-muted">جاري التحميل...</p>}
-        {!loading && visibleJobs.length === 0 && (
-          <p className="text-muted">{filtering ? 'ما لقينا وظيفة بهالبحث.' : 'لا توجد وظائف متاحة حالياً.'}</p>
-        )}
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visibleJobs.map((job, i) => {
-            const s = CARD_STYLES[i % CARD_STYLES.length];
-            return (
-              <article key={job.id} className={`flex flex-col gap-3.5 rounded-[28px] p-7 ${s.card}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {job.companies?.logo_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={job.companies.logo_url} alt="" className="h-12 w-12 rounded-2xl bg-white object-contain p-1" />
-                    )}
-                    <h3 className="text-2xl font-bold leading-snug">
-                      <Link href={`/jobs/${job.id}`} className="hover:underline">{job.title}</Link>
-                    </h3>
-                  </div>
-                  {canApply && <SavedJobButton key={`${job.id}-${savedIds.has(job.id)}`} jobId={job.id} initialSaved={savedIds.has(job.id)} className="shrink-0" />}
+        <div className="space-y-3">
+          <h2 className="text-2xl font-bold">الوظائف المتاحة الآن</h2>
+          {loading && <p className="text-muted">جارٍ التحميل...</p>}
+          {!loading && (
+            <p className="text-sm text-muted">
+              {visibleJobs.length === 0
+                ? (filtering ? 'لا توجد وظائف تطابق بحثك.' : 'لا توجد وظائف متاحة حالياً.')
+                : `${visibleJobs.length.toLocaleString('ar-SA')} وظيفة متاحة`}
+            </p>
+          )}
+          {visibleJobs.map((job) => (
+            <article key={job.id} className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-mist">
+                  {job.companies?.logo_url
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={job.companies.logo_url} alt="" className="h-full w-full bg-white object-contain p-1" />
+                    : <span aria-hidden="true" className="text-xl font-bold text-violet">{(job.companies?.name ?? 'H').slice(0, 1)}</span>}
                 </div>
-                {(job.companies?.name || job.city || job.job_type || job.education) && (
-                  <p className={`text-[15px] ${s.meta}`}>
-                    {job.companies?.name && <>{job.companies.name}{job.companies.verified_at && <span title="شركة موثّقة" aria-label="شركة موثّقة"> ✓</span>}</>}
-                    {[job.city, job.job_type, job.education && `المؤهل: ${job.education}`]
-                      .filter(Boolean)
-                      .map((x, i) => `${i === 0 && !job.companies?.name ? '' : ' · '}${x}`)
-                      .join('')}
+                <div className="min-w-0">
+                  <h3 className="text-lg font-bold">
+                    <Link href={`/jobs/${job.id}`} className="hover:text-violet">{job.title}</Link>
+                    {job.companies?.verified_at && <span className="mr-2 rounded-md bg-lilac px-2 py-0.5 align-middle text-xs font-medium text-violet">✓ شركة موثّقة</span>}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted">
+                    {[job.companies?.name, job.city, job.job_type, job.education && `المؤهل: ${job.education}`, fmtSalary(job.salary_min, job.salary_max)].filter(Boolean).join(' · ')}
                   </p>
-                )}
-                {fmtSalary(job.salary_min, job.salary_max) && <p className="text-[15px] font-bold">{fmtSalary(job.salary_min, job.salary_max)}</p>}
-                {job.description && <p className={`line-clamp-3 text-[15px] leading-relaxed ${s.meta}`}>{job.description}</p>}
-                <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-                  {canApply && (
-                    <button
-                      onClick={() => setSelectedJob(job)}
-                      className={`rounded-full px-6 py-3 text-[15px] font-bold transition-colors ${s.btn}`}
-                    >
-                      قدّم الآن
-                    </button>
-                  )}
-                  <Link href={`/jobs/${job.id}`} className="text-[15px] underline-offset-4 hover:underline">التفاصيل</Link>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {canApply && <SavedJobButton key={`${job.id}-${savedIds.has(job.id)}`} jobId={job.id} initialSaved={savedIds.has(job.id)} />}
+                <Link href={`/jobs/${job.id}`} className="rounded-xl border border-line px-4 py-2.5 text-sm hover:border-violet">التفاصيل</Link>
+                {canApply && (
+                  <button onClick={() => setSelectedJob(job)} className="rounded-xl bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">
+                    قدّم الآن
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Readex_Pro } from "next/font/google";
+import { Noto_Kufi_Arabic } from "next/font/google";
 import "./globals.css";
 
-const readex = Readex_Pro({
-  variable: "--font-readex",
+const readex = Noto_Kufi_Arabic({
+  variable: "--font-kufi",
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "700"],
 });

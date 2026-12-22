@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
-/* Hiried — bold & bright theme: white, violet, light blue */
+/* Hiried — formal theme: deep green, sand and gold (token names kept from the old palette) */
 @theme {
-  --color-ink: #14112B;        /* main text, dark buttons */
-  --color-paper: #FFFFFF;      /* page background, cards */
-  --color-mist: #F6F3FF;       /* inputs, soft surfaces */
-  --color-line: #DDD6FE;       /* borders */
-  --color-violet: #7C3AED;     /* main accent */
-  --color-violet-dark: #6D28D9;/* hover */
-  --color-lilac: #C4B5FD;      /* big shapes */
-  --color-sky: #7DD3FC;        /* second accent */
-  --color-sky-ink: #0C4A6E;    /* text on sky */
-  --color-pink: #FF5C8A;       /* small highlights */
-  --color-muted: #4B4766;      /* secondary text */
-  --font-sans: var(--font-readex), system-ui, sans-serif;
+  --color-ink: #1F2A24;        /* main text, dark buttons */
+  --color-paper: #FBF7F0;      /* page background, cards */
+  --color-mist: #F1E9DB;       /* inputs, soft surfaces */
+  --color-line: #DCCFB9;       /* borders */
+  --color-violet: #0E5C4A;     /* main accent: deep green */
+  --color-violet-dark: #09402F;/* hover */
+  --color-lilac: #CFE3DA;      /* soft green */
+  --color-sky: #C8A35A;        /* second accent: gold */
+  --color-sky-ink: #2B2410;    /* text on gold */
+  --color-pink: #B5582E;       /* small highlights */
+  --color-muted: #56625B;      /* secondary text */
+  --font-sans: var(--font-kufi), system-ui, sans-serif;
 }
 
 body {
@@ -21,20 +21,24 @@ body {
   color: var(--color-ink);
 }
 
-/* Dark mode (☰ menu). The palette flips; dark buttons stay dark. */
+/* Dark mode (☰ menu): dark green with gold. */
 html.dark {
   color-scheme: dark;
-  --color-ink: #F1EEFF;
-  --color-paper: #110E22;
-  --color-mist: #1C1838;
-  --color-line: #3A3366;
-  --color-lilac: #4C3D8F;
-  --color-muted: #B9B3DA;
-  --color-sky-ink: #E0F2FE;
+  --color-ink: #EAF2EE;
+  --color-paper: #0B1C18;
+  --color-mist: #12302A;
+  --color-line: #24493F;
+  --color-violet: #1B7F60;
+  --color-violet-dark: #156B50;
+  --color-lilac: #1A3E36;
+  --color-sky: #D9BC7E;
+  --color-sky-ink: #1F1A0D;
+  --color-muted: #9DBBB0;
 }
-html.dark .bg-ink { background-color: #2A2550; }
+html.dark .bg-ink { background-color: #12302A; }
 html.dark .bg-white,
 html.dark .bg-white\/70,
-html.dark .bg-white\/80 { background-color: #1C1838; }
-html.dark .bg-sky { background-color: #0C4A6E; }
-html.dark .text-sky-ink { color: #E0F2FE; }
+html.dark .bg-white\/80 { background-color: #12302A; }
+/* Dark mode: the green header and hero bands stay deep. */
+html.dark header.bg-violet,
+html.dark section.bg-violet { background-color: #0F3A31; }

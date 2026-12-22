@@ -23,7 +23,7 @@ async function JobDetail({ params, searchParams }: { params: Promise<{ id: strin
 
   const { data: job } = await supabase
     .from('jobs')
-    .select('id, title, description, city, job_type, education, is_open, salary_min, salary_max, benefits, skills, experience_years, interview_questions, challenge')
+    .select('id, title, title_en, description, city, job_type, education, is_open, salary_min, salary_max, benefits, skills, experience_years, interview_questions, challenge')
     .eq('id', id)
     .eq('company_id', company.id)
     .maybeSingle();

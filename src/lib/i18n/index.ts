@@ -43,6 +43,11 @@ export function tv(t: T, value: string | null | undefined): string {
   return out === key ? value : out;
 }
 
+// A job's title in the visitor's language: Arabic as typed, else the English title.
+export function jobTitle(job: { title: string; title_en?: string | null }, locale: Locale): string {
+  return locale !== 'ar' && job.title_en ? job.title_en : job.title;
+}
+
 export function fmtSalaryT(min: number | null | undefined, max: number | null | undefined, t: T, locale: Locale): string | null {
   const f = (n: number) => n.toLocaleString(numberLocale(locale));
   if (min && max) return t('salary.range', { min: f(min), max: f(max) });

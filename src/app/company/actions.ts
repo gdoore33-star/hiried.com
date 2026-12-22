@@ -102,6 +102,7 @@ function jobFields(formData: FormData) {
   if (salaryMin && salaryMax && salaryMin > salaryMax) [salaryMin, salaryMax] = [salaryMax, salaryMin];
   return {
     title: text(formData, 'title', 120),
+    title_en: text(formData, 'title_en', 120) || null,
     description: text(formData, 'description', 4000),
     city: text(formData, 'city', 60) || null,
     job_type: JOB_TYPE_OPTIONS.includes(jobType) ? jobType : null,
@@ -121,6 +122,7 @@ export async function createJob(_prev: JobState, formData: FormData): Promise<Jo
   if (!company || !active) return { error: 'عقد الشركة غير فعّال.' };
   const f = jobFields(formData);
   if (f.title.length < 3) return { error: 'اكتبوا المسمى الوظيفي.' };
+  if (!f.title_en || f.title_en.length < 2) return { error: 'اكتبوا المسمى الوظيفي بالإنجليزي.' };
   if (f.description.length < 20) return { error: 'اكتبوا وصف للوظيفة (٢٠ حرف على الأقل).' };
 
   const { error } = await supabase.from('jobs').insert({ ...f, company_id: company.id, is_open: true });
@@ -135,6 +137,7 @@ export async function updateJob(_prev: JobState, formData: FormData): Promise<Jo
   const id = text(formData, 'job_id', 64);
   const f = jobFields(formData);
   if (f.title.length < 3) return { error: 'اكتبوا المسمى الوظيفي.' };
+  if (!f.title_en || f.title_en.length < 2) return { error: 'اكتبوا المسمى الوظيفي بالإنجليزي.' };
   const { error } = await supabase.from('jobs').update(f).eq('id', id).eq('company_id', company.id);
   if (error) return { error: 'تعذر الحفظ.' };
   revalidatePath(`/company/jobs/${id}`);

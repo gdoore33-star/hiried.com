@@ -9,7 +9,7 @@ const cap = 'text-sm text-muted';
 const btn = 'rounded-full bg-violet px-8 py-3 font-bold text-white hover:bg-violet-dark disabled:opacity-60';
 
 type Job = {
-  id?: string; title?: string; description?: string | null; city?: string | null; job_type?: string | null;
+  id?: string; title?: string; title_en?: string | null; description?: string | null; city?: string | null; job_type?: string | null;
   education?: string | null; salary_min?: number | null; salary_max?: number | null; benefits?: string | null;
   skills?: string[] | null; experience_years?: number | null; interview_questions?: string[] | null; challenge?: string | null;
 };
@@ -18,8 +18,10 @@ function Fields({ job, types }: { job?: Job; types: string[] }) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <label className="block space-y-1.5 sm:col-span-3"><span className={cap}>المسمى الوظيفي *</span>
+        <label className="block space-y-1.5 sm:col-span-2"><span className={cap}>المسمى الوظيفي بالعربي *</span>
           <input name="title" required maxLength={120} defaultValue={job?.title ?? ''} className={input} placeholder="مثلاً: محاسب أول" /></label>
+        <label className="block space-y-1.5"><span className={cap}>المسمى الوظيفي بالإنجليزي *</span>
+          <input name="title_en" required maxLength={120} dir="ltr" defaultValue={job?.title_en ?? ''} className={input} placeholder="e.g. Senior Accountant" /></label>
         <label className="block space-y-1.5"><span className={cap}>المدينة</span>
           <input name="city" maxLength={60} defaultValue={job?.city ?? ''} className={input} placeholder="الرياض" /></label>
         <label className="block space-y-1.5"><span className={cap}>نوع الدوام</span>

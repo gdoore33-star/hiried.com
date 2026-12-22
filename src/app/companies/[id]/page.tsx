@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getT } from '@/lib/i18n/server';
-import { tv, fmtSalaryT } from '@/lib/i18n';
+import { tv, fmtSalaryT, jobTitle } from '@/lib/i18n';
 import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SiteFooter } from '@/app/site-footer';
 
@@ -14,7 +14,7 @@ async function CompanyView({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const [{ data: company }, { data: jobs }] = await Promise.all([
     supabase.from('companies').select('id, name, description, logo_url, website, city, verified_at').eq('id', id).maybeSingle(),
-    supabase.from('jobs').select('id, title, city, job_type, salary_min, salary_max').eq('company_id', id).eq('is_open', true).order('created_at', { ascending: false }),
+    supabase.from('jobs').select('id, title, title_en, city, job_type, salary_min, salary_max').eq('company_id', id).eq('is_open', true).order('created_at', { ascending: false }),
   ]);
   if (!company) notFound();
 
@@ -44,7 +44,7 @@ async function CompanyView({ params }: { params: Promise<{ id: string }> }) {
           {(jobs ?? []).map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div>
-                <Link href={`/jobs/${j.id}`} className="text-lg font-bold hover:text-violet">{j.title}</Link>
+                <Link href={`/jobs/${j.id}`} className="text-lg font-bold hover:text-violet">{jobTitle(j, locale)}</Link>
                 <p className="text-sm text-muted">{[j.city, tv(t, j.job_type), fmtSalaryT(j.salary_min, j.salary_max, t, locale)].filter(Boolean).join(' · ')}</p>
               </div>
               <Link href={`/jobs/${j.id}`} className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">{t('job.details')}</Link>

@@ -8,12 +8,13 @@ import Link from 'next/link';
 import { SavedJobButton } from './saved-job-button';
 import { EDUCATION_LEVELS, JOB_TYPE_OPTIONS } from '@/lib/jobs';
 import { useT } from '@/lib/i18n/client';
-import { tv, fmtSalaryT, numberLocale } from '@/lib/i18n';
+import { tv, fmtSalaryT, numberLocale, jobTitle } from '@/lib/i18n';
 import { SiteFooter } from './site-footer';
 
 type Job = {
   id: string;
   title: string;
+  title_en?: string | null;
   description: string | null;
   city?: string | null;
   job_type?: string | null;
@@ -39,7 +40,7 @@ export default function Home() {
   useEffect(() => {
     supabase
       .from('jobs')
-      .select('id, title, description, city, job_type, education, salary_min, salary_max, challenge, companies(id, name, logo_url, verified_at)')
+      .select('id, title, title_en, description, city, job_type, education, salary_min, salary_max, challenge, companies(id, name, logo_url, verified_at)')
       .eq('is_open', true)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
@@ -60,7 +61,7 @@ export default function Home() {
   const q = query.trim().toLowerCase();
   const filtering = !!(q || city || jobType || education);
   const visibleJobs = jobs.filter((j) =>
-    (!q || `${j.title} ${j.description ?? ''} ${j.companies?.name ?? ''}`.toLowerCase().includes(q)) &&
+    (!q || `${j.title} ${j.title_en ?? ''} ${j.description ?? ''} ${j.companies?.name ?? ''}`.toLowerCase().includes(q)) &&
     (!city || j.city === city) &&
     (!jobType || j.job_type === jobType) &&
     (!education || j.education === education));
@@ -144,7 +145,7 @@ export default function Home() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-lg font-bold">
-                    <Link href={`/jobs/${job.id}`} className="hover:text-violet">{job.title}</Link>
+                    <Link href={`/jobs/${job.id}`} className="hover:text-violet">{jobTitle(job, locale)}</Link>
                     {job.companies?.verified_at && <span className="mr-2 rounded-md bg-lilac px-2 py-0.5 align-middle text-xs font-medium text-violet">✓ {t('job.verified')}</span>}
                   </h3>
                   <p className="mt-1 text-sm text-muted">
@@ -170,7 +171,7 @@ export default function Home() {
         <ApplyModal
           key={selectedJob.id}
           jobId={selectedJob.id}
-          title={selectedJob.title}
+          title={jobTitle(selectedJob, locale)}
           company={selectedJob.companies?.name}
           challenge={selectedJob.challenge}
           onClose={() => setSelectedJob(null)}

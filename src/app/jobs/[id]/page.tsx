@@ -4,14 +4,14 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getT } from '@/lib/i18n/server';
-import { tv, fmtSalaryT } from '@/lib/i18n';
+import { tv, fmtSalaryT, jobTitle } from '@/lib/i18n';
 import { SiteHeader, BoldShapes } from '@/app/site-header';
 import { SiteFooter } from '@/app/site-footer';
 import { SavedJobButton } from '@/app/saved-job-button';
 import { ApplyButton, ReportJob } from '../job-client';
 
 type Job = {
-  id: string; title: string; description: string | null; city: string | null; job_type: string | null; education: string | null;
+  id: string; title: string; title_en: string | null; description: string | null; city: string | null; job_type: string | null; education: string | null;
   salary_min: number | null; salary_max: number | null; benefits: string | null; skills: string[] | null;
   experience_years: number | null; challenge: string | null; is_open: boolean; created_at: string;
   companies: { id: string; name: string; logo_url: string | null; verified_at: string | null; city: string | null } | null;
@@ -23,7 +23,7 @@ async function JobView({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const [{ data }, user] = await Promise.all([
     supabase.from('jobs')
-      .select('id, title, description, city, job_type, education, salary_min, salary_max, benefits, skills, experience_years, challenge, is_open, created_at, companies(id, name, logo_url, verified_at, city)')
+      .select('id, title, title_en, description, city, job_type, education, salary_min, salary_max, benefits, skills, experience_years, challenge, is_open, created_at, companies(id, name, logo_url, verified_at, city)')
       .eq('id', id).maybeSingle(),
     getCurrentUser(),
   ]);
@@ -56,10 +56,10 @@ async function JobView({ params }: { params: Promise<{ id: string }> }) {
             <span className="text-lg">{job.companies.name}{job.companies.verified_at && <span className="mr-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-violet">{t('jp.verifiedBadge')}</span>}</span>
           </Link>
         )}
-        <h1 className="text-4xl font-bold leading-tight">{job.title}</h1>
+        <h1 className="text-4xl font-bold leading-tight">{jobTitle(job, locale)}</h1>
         {!job.is_open && <p className="inline-block rounded-full bg-white/20 px-4 py-1.5">{t('jp.closed')}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          {canApply && <ApplyButton jobId={job.id} title={job.title} company={job.companies?.name} challenge={job.challenge} />}
+          {canApply && <ApplyButton jobId={job.id} title={jobTitle(job, locale)} company={job.companies?.name} challenge={job.challenge} />}
           {(!user || user.role === 'applicant') && <SavedJobButton jobId={job.id} initialSaved={saved} />}
         </div>
       </div>

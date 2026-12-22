@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getMyCompany } from '@/lib/company';
 import { EDUCATION_LEVELS, JOB_TYPE_OPTIONS, splitList } from '@/lib/jobs';
+import { getT } from '@/lib/i18n/server';
 import { STAGE_VALUES, stageInfo } from '@/lib/track';
 import { isOwnStorageUrl } from '@/lib/storage-url';
 import { createClient } from '@/lib/supabase/server';
@@ -22,33 +23,35 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // "Request a contract": company name + company email, nothing else.
 export async function requestContract(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const companyName = text(formData, 'company_name', 150);
   const email = text(formData, 'email', 254).toLowerCase();
 
-  if (companyName.length < 2) return { error: 'أدخل اسم الشركة.' };
-  if (!EMAIL_RE.test(email)) return { error: 'إيميل الشركة غير صحيح.' };
+  if (companyName.length < 2) return { error: t('err.companyName') };
+  if (!EMAIL_RE.test(email)) return { error: t('err.companyEmail') };
 
   const supabase = await createClient();
   const { error } = await supabase.from('company_requests').insert({ company_name: companyName, email });
-  if (error) return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
+  if (error) return { error: t('err.requestFailed') };
 
   await Promise.all([emailContractRequestReceived(email, companyName), emailAdminNewRequest(companyName, email)]);
 
   return {
-    message: 'وصلنا طلبكم! بيتم الرد عليكم خلال ١٠ دقائق على إيميل الشركة، ومعه كود الدخول بعد الموافقة.',
+    message: t('msg.requestReceived'),
   };
 }
 
 // Company login with the code the admins issued. The code is also the
 // company account's password, so a normal Supabase session is created.
 export async function loginWithCode(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const code = normalizeCode(String(formData.get('code') ?? ''));
-  const fail = async (msg = 'الكود غير صحيح.') => {
+  const fail = async (msg = t('err.badCode')) => {
     await sleep(700); // slows down guessing
     return { error: msg };
   };
   if (!code) return fail();
-  if (!hasAdminKey()) return { error: 'الدخول بالكود لسه ما تفعّل. تواصلوا مع إدارة Hiried.' };
+  if (!hasAdminKey()) return { error: t('err.codeDisabled') };
 
   const admin = createAdminClient();
   const { data: company } = await admin
@@ -58,10 +61,10 @@ export async function loginWithCode(_prev: FormState, formData: FormData): Promi
     .maybeSingle();
 
   if (!company) return fail();
-  if (company.status === 'suspended') return fail('تم إيقاف هذا الكود. تواصلوا مع إدارة Hiried.');
+  if (company.status === 'suspended') return fail(t('err.codeExpired'));
   if (company.status !== 'approved') return fail();
   if (!company.access_expires_at || new Date(company.access_expires_at) <= new Date()) {
-    return fail('انتهت مدة العقد لهذا الكود. تواصلوا مع إدارة Hiried للتجديد.');
+    return fail(t('err.codeExpired'));
   }
 
   const { data: owner } = await admin.auth.admin.getUserById(company.owner_id);

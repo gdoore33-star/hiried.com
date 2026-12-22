@@ -24,8 +24,8 @@ export function useViewer(): { role: ViewerRole | null; ready: boolean } {
   return { role, ready };
 }
 
-export const HOME_FOR: Record<ViewerRole, { href: string; label: string }> = {
-  applicant: { href: '/account', label: 'حسابي' },
-  company: { href: '/company', label: 'لوحة الشركة' },
-  admin: { href: '/admin', label: 'لوحة الأدمن' },
+export const HOME_FOR: Record<ViewerRole, { href: string; label: string; key: string }> = {
+  applicant: { href: '/account', label: 'حسابي', key: 'nav.account' },
+  company: { href: '/company', label: 'لوحة الشركة', key: 'nav.companyPanel' },
+  admin: { href: '/admin', label: 'لوحة الأدمن', key: 'nav.adminPanel' },
 };

@@ -6,7 +6,9 @@ import { ApplyModal } from './apply-modal';
 import { useViewer } from '@/lib/use-viewer';
 import Link from 'next/link';
 import { SavedJobButton } from './saved-job-button';
-import { EDUCATION_LEVELS, JOB_TYPE_OPTIONS, fmtSalary } from '@/lib/jobs';
+import { EDUCATION_LEVELS, JOB_TYPE_OPTIONS } from '@/lib/jobs';
+import { useT } from '@/lib/i18n/client';
+import { tv, fmtSalaryT, numberLocale } from '@/lib/i18n';
 import { SiteFooter } from './site-footer';
 
 type Job = {
@@ -31,6 +33,7 @@ export default function Home() {
   const [education, setEducation] = useState('');
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const { role } = useViewer();
+  const { t, locale } = useT();
   const canApply = !role || role === 'applicant';
 
   useEffect(() => {
@@ -72,13 +75,9 @@ export default function Home() {
       <section className="relative overflow-hidden bg-violet px-6 pb-16 pt-10 text-white sm:px-16">
         <PalmShape fill="#F6EFE3" className="pointer-events-none absolute -top-8 left-6 h-[440px] w-[400px] opacity-[0.14] blur-[1.5px] sm:left-16" />
         <div className="relative max-w-3xl">
-          <h1 className="text-4xl font-bold leading-snug sm:text-5xl">وظيفتك القادمة تبدأ من هنا</h1>
+          <h1 className="text-4xl font-bold leading-snug sm:text-5xl">{t('home.title')}</h1>
           <p className="mb-8 mt-4 text-lg leading-relaxed text-[#CFE3DA]">
-            {role === 'company'
-              ? 'انشروا وظائفكم واستقبلوا المتقدمين وسيرهم الذاتية من لوحة الشركة.'
-              : role === 'admin'
-                ? 'هذه هي الواجهة العامة للموقع كما يراها الزوار.'
-                : 'قدّم بنقرة واحدة، وتابع طلبك خطوة بخطوة، وأجرِ مقابلتك بالفيديو مباشرة من متصفحك.'}
+            {t(role === 'company' ? 'home.subCompany' : role === 'admin' ? 'home.subAdmin' : 'home.sub')}
           </p>
         </div>
         <form
@@ -86,22 +85,22 @@ export default function Home() {
           onSubmit={(e) => { e.preventDefault(); document.getElementById('jobs')?.scrollIntoView({ behavior: 'smooth' }); }}
           className="relative grid max-w-4xl gap-2 rounded-2xl bg-paper p-2.5 sm:grid-cols-[2fr_1fr_auto]"
         >
-          <label htmlFor="job-search" className="sr-only">ابحث عن وظيفة</label>
+          <label htmlFor="job-search" className="sr-only">{t('search.label')}</label>
           <input
             id="job-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="المسمى الوظيفي أو المهارة"
+            placeholder={t('search.placeholder')}
             className="min-w-0 bg-transparent px-4 py-3 text-lg text-ink placeholder:text-muted focus:outline-none"
           />
-          <label htmlFor="hero-city" className="sr-only">المدينة</label>
+          <label htmlFor="hero-city" className="sr-only">{t('filter.city')}</label>
           <select id="hero-city" value={city} onChange={(e) => setCity(e.target.value)}
             className="min-h-[48px] border-line bg-transparent px-3 text-ink focus:outline-none sm:border-r">
-            <option value="">كل المدن</option>
+            <option value="">{t('filter.allCities')}</option>
             {cities.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <button type="submit" className="min-h-[52px] rounded-xl bg-sky px-8 text-lg font-bold text-sky-ink hover:brightness-95">
-            ابحث
+            {t('search.button')}
           </button>
         </form>
       </section>
@@ -109,29 +108,29 @@ export default function Home() {
       <section id="jobs" className="relative grid gap-6 px-6 pb-20 pt-8 sm:px-16 lg:grid-cols-[260px_1fr]">
         <aside className="h-fit space-y-4 rounded-2xl border border-line bg-paper p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold">تصفية النتائج</h2>
-            {filtering && <button onClick={clearAll} className="text-sm text-violet hover:underline">مسح</button>}
+            <h2 className="font-bold">{t('filter.title')}</h2>
+            {filtering && <button onClick={clearAll} className="text-sm text-violet hover:underline">{t('filter.clear')}</button>}
           </div>
-          <label className="block space-y-1.5"><span className="text-sm text-muted">نوع الدوام</span>
+          <label className="block space-y-1.5"><span className="text-sm text-muted">{t('filter.type')}</span>
             <select value={jobType} onChange={(e) => setJobType(e.target.value)} className={filterClass}>
-              <option value="">كل أنواع الدوام</option>
-              {JOB_TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
+              <option value="">{t('filter.allTypes')}</option>
+              {JOB_TYPE_OPTIONS.map((x) => <option key={x} value={x}>{tv(t, x)}</option>)}
             </select></label>
-          <label className="block space-y-1.5"><span className="text-sm text-muted">المؤهل</span>
+          <label className="block space-y-1.5"><span className="text-sm text-muted">{t('filter.edu')}</span>
             <select value={education} onChange={(e) => setEducation(e.target.value)} className={filterClass}>
-              <option value="">أي مؤهل</option>
-              {EDUCATION_LEVELS.map((t) => <option key={t} value={t}>{t}</option>)}
+              <option value="">{t('filter.anyEdu')}</option>
+              {EDUCATION_LEVELS.map((x) => <option key={x} value={x}>{tv(t, x)}</option>)}
             </select></label>
         </aside>
 
         <div className="space-y-3">
-          <h2 className="text-2xl font-bold">الوظائف المتاحة الآن</h2>
-          {loading && <p className="text-muted">جارٍ التحميل...</p>}
+          <h2 className="text-2xl font-bold">{t('jobs.title')}</h2>
+          {loading && <p className="text-muted">{t('common.loading')}</p>}
           {!loading && (
             <p className="text-sm text-muted">
               {visibleJobs.length === 0
-                ? (filtering ? 'لا توجد وظائف تطابق بحثك.' : 'لا توجد وظائف متاحة حالياً.')
-                : `${visibleJobs.length.toLocaleString('ar-SA')} وظيفة متاحة`}
+                ? t(filtering ? 'jobs.noMatch' : 'jobs.none')
+                : t('jobs.count', { n: visibleJobs.length.toLocaleString(numberLocale(locale)) })}
             </p>
           )}
           {visibleJobs.map((job) => (
@@ -146,19 +145,19 @@ export default function Home() {
                 <div className="min-w-0">
                   <h3 className="text-lg font-bold">
                     <Link href={`/jobs/${job.id}`} className="hover:text-violet">{job.title}</Link>
-                    {job.companies?.verified_at && <span className="mr-2 rounded-md bg-lilac px-2 py-0.5 align-middle text-xs font-medium text-violet">✓ شركة موثّقة</span>}
+                    {job.companies?.verified_at && <span className="mr-2 rounded-md bg-lilac px-2 py-0.5 align-middle text-xs font-medium text-violet">✓ {t('job.verified')}</span>}
                   </h3>
                   <p className="mt-1 text-sm text-muted">
-                    {[job.companies?.name, job.city, job.job_type, job.education && `المؤهل: ${job.education}`, fmtSalary(job.salary_min, job.salary_max)].filter(Boolean).join(' · ')}
+                    {[job.companies?.name, job.city, tv(t, job.job_type), job.education && t('job.qualification', { x: tv(t, job.education) }), fmtSalaryT(job.salary_min, job.salary_max, t, locale)].filter(Boolean).join(' · ')}
                   </p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {canApply && <SavedJobButton key={`${job.id}-${savedIds.has(job.id)}`} jobId={job.id} initialSaved={savedIds.has(job.id)} />}
-                <Link href={`/jobs/${job.id}`} className="rounded-xl border border-line px-4 py-2.5 text-sm hover:border-violet">التفاصيل</Link>
+                <Link href={`/jobs/${job.id}`} className="rounded-xl border border-line px-4 py-2.5 text-sm hover:border-violet">{t('job.details')}</Link>
                 {canApply && (
                   <button onClick={() => setSelectedJob(job)} className="rounded-xl bg-violet px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-dark">
-                    قدّم الآن
+                    {t('job.apply')}
                   </button>
                 )}
               </div>

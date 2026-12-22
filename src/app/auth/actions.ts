@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, homeFor, safeNext } from '@/lib/auth';
+import { getT } from '@/lib/i18n/server';
 
 export type FormState = { error?: string; message?: string } | undefined;
 
@@ -25,12 +26,13 @@ async function siteOrigin(): Promise<string> {
 }
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const email = text(formData, 'email').toLowerCase();
   const password = String(formData.get('password') ?? '');
   const next = safeNext(formData.get('next'));
 
   if (!EMAIL_RE.test(email) || !password) {
-    return { error: 'أدخل البريد الإلكتروني وكلمة المرور بشكل صحيح.' };
+    return { error: t('err.badInput') };
   }
 
   const supabase = await createClient();
@@ -38,10 +40,10 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 
   if (error) {
     if (error.code === 'email_not_confirmed') {
-      return { error: 'لم يتم تأكيد بريدك الإلكتروني بعد. افتح رسالة التأكيد في بريدك.' };
+      return { error: t('err.notConfirmed') };
     }
     // Same message for wrong email or wrong password, so accounts can't be probed.
-    return { error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' };
+    return { error: t('err.wrongLogin') };
   }
 
   const user = await getCurrentUser();
@@ -49,18 +51,19 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 }
 
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const fullName = text(formData, 'full_name', 100);
   const email = text(formData, 'email').toLowerCase();
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm_password') ?? '');
 
-  if (fullName.length < 2) return { error: 'أدخل الاسم الكامل.' };
-  if (!EMAIL_RE.test(email)) return { error: 'البريد الإلكتروني غير صحيح.' };
+  if (fullName.length < 2) return { error: t('err.nameRequired') };
+  if (!EMAIL_RE.test(email)) return { error: t('err.badEmail') };
   if (password.length < MIN_PASSWORD) {
-    return { error: `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.` };
+    return { error: t('err.passwordShort', { n: MIN_PASSWORD }) };
   }
-  if (password !== confirm) return { error: 'كلمتا المرور غير متطابقتين.' };
-  if (formData.get('accept_terms') !== 'on') return { error: 'لازم توافق على الشروط وسياسة الخصوصية.' };
+  if (password !== confirm) return { error: t('err.passwordMismatch') };
+  if (formData.get('accept_terms') !== 'on') return { error: t('err.acceptTerms') };
 
   const supabase = await createClient();
   const origin = await siteOrigin();
@@ -77,11 +80,11 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   });
 
   if (error) {
-    if (error.code === 'weak_password') return { error: 'كلمة المرور ضعيفة، اختر كلمة أقوى.' };
+    if (error.code === 'weak_password') return { error: t('err.weakPassword') };
     if (error.code === 'over_email_send_rate_limit') {
-      return { error: 'محاولات كثيرة، حاول مرة أخرى بعد قليل.' };
+      return { error: t('err.tooMany') };
     }
-    return { error: 'تعذر إنشاء الحساب. حاول مرة أخرى.' };
+    return { error: t('err.signupFailed') };
   }
 
   // Email confirmation off → signed in already: go straight to the account.
@@ -89,13 +92,14 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
 
   return {
     message:
-      'تم إنشاء الحساب. أرسلنا رسالة تأكيد إلى بريدك الإلكتروني، افتحها لتفعيل الحساب ثم سجّل الدخول.',
+      t('msg.signupCheckEmail'),
   };
 }
 
 export async function forgotPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const email = text(formData, 'email').toLowerCase();
-  if (!EMAIL_RE.test(email)) return { error: 'البريد الإلكتروني غير صحيح.' };
+  if (!EMAIL_RE.test(email)) return { error: t('err.badEmail') };
 
   const supabase = await createClient();
   const origin = await siteOrigin();
@@ -104,26 +108,27 @@ export async function forgotPassword(_prev: FormState, formData: FormData): Prom
   });
 
   // Same answer whether or not the account exists.
-  return { message: 'إذا كان البريد مسجلاً لدينا، ستصلك رسالة فيها رابط لتعيين كلمة مرور جديدة.' };
+  return { message: t('msg.resetSent') };
 }
 
 export async function resetPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
   const password = String(formData.get('password') ?? '');
   const confirm = String(formData.get('confirm_password') ?? '');
 
   if (password.length < MIN_PASSWORD) {
-    return { error: `كلمة المرور يجب أن تكون ${MIN_PASSWORD} أحرف على الأقل.` };
+    return { error: t('err.passwordShort', { n: MIN_PASSWORD }) };
   }
-  if (password !== confirm) return { error: 'كلمتا المرور غير متطابقتين.' };
+  if (password !== confirm) return { error: t('err.passwordMismatch') };
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) return { error: 'انتهت صلاحية الرابط. اطلب رابطاً جديداً.' };
+  if (!data.user) return { error: t('err.linkExpired') };
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    if (error.code === 'same_password') return { error: 'اختر كلمة مرور مختلفة عن السابقة.' };
-    return { error: 'تعذر تحديث كلمة المرور. حاول مرة أخرى.' };
+    if (error.code === 'same_password') return { error: t('err.samePassword') };
+    return { error: t('err.resetFailed') };
   }
 
   const user = await getCurrentUser();

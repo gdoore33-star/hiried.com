@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { HOME_FOR, useViewer } from '@/lib/use-viewer';
 import { SiteMenu } from './site-menu';
+import { useT } from '@/lib/i18n/client';
 
 // The palm used behind the logo's H and, faint and blurred, in the hero.
 export function PalmShape({ className = '', fill = 'currentColor' }: { className?: string; fill?: string }) {
@@ -39,7 +40,8 @@ export function LogoMark({ size = 40 }: { size?: number }) {
 // admin panel lives on its own address.
 export function SiteHeader() {
   const { role } = useViewer();
-  const home = role ? HOME_FOR[role] : { href: '/login', label: 'تسجيل الدخول' };
+  const { t } = useT();
+  const home = role ? { href: HOME_FOR[role].href, label: t(HOME_FOR[role].key) } : { href: '/login', label: t('nav.signIn') };
 
   return (
     <header className="relative z-10 flex items-center justify-between gap-4 bg-violet px-6 py-4 text-white sm:px-16">
@@ -48,8 +50,8 @@ export function SiteHeader() {
         <span>Hiried</span>
       </Link>
       <nav className="flex items-center gap-3 text-base sm:gap-7">
-        <Link href="/#jobs" className="hidden text-[#D5E8E0] hover:text-white sm:inline">الوظائف</Link>
-        {!role && <Link href="/for-companies" className="hidden text-[#D5E8E0] hover:text-white sm:inline">للشركات</Link>}
+        <Link href="/#jobs" className="hidden text-[#D5E8E0] hover:text-white sm:inline">{t('nav.jobs')}</Link>
+        {!role && <Link href="/for-companies" className="hidden text-[#D5E8E0] hover:text-white sm:inline">{t('nav.forCompanies')}</Link>}
         <Link href={home.href} className="rounded-xl bg-[#FFFFFF] px-5 py-2.5 font-bold text-[#0E5C4A] hover:bg-[#F1E9DB]">
           {home.label}
         </Link>

@@ -5,7 +5,7 @@ export const metadata = { title: 'سياسة الخصوصية | Hiried' };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="سياسة الخصوصية" updated="ديسمبر ٢٠٢٦">
+    <LegalPage title="سياسة الخصوصية" updated="2026-12" arabicOnly>
       <p>
         تحترم منصة Hiried خصوصيتك، وتتعامل مع بياناتك الشخصية وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية
         ولوائحه. توضح هذه السياسة البيانات اللي نجمعها، وليش، ومع مين نشاركها، وحقوقك عليها.

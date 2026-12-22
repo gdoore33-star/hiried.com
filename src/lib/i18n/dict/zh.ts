@@ -1,0 +1,26 @@
+// Simplified Chinese. Keys missing here fall back to English.
+const zh: Record<string, string> = {
+  'nav.jobs': '职位', 'nav.forCompanies': '企业服务', 'nav.signIn': '登录', 'nav.account': '我的账户', 'nav.companyPanel': '企业后台', 'nav.adminPanel': '管理后台',
+  'menu.open': '菜单', 'menu.close': '关闭', 'menu.home': '首页', 'menu.about': '关于 Hiried', 'menu.privacy': '隐私政策', 'menu.terms': '条款与条件', 'menu.dark': '深色模式', 'menu.light': '浅色模式',
+  'menu.language': '语言', 'menu.contact': '联系我们', 'menu.madeIn': '沙特阿拉伯制造', 'footer.tagline': '沙特招聘平台',
+  'home.title': '你的下一份工作从这里开始', 'home.sub': '一键申请，逐步跟踪申请进度，并直接在浏览器中进行视频面试。', 'home.subCompany': '发布职位，并在企业后台接收求职者及其简历。', 'home.subAdmin': '这是访客看到的公开网站。',
+  'search.label': '搜索职位', 'search.placeholder': '职位名称或技能', 'search.button': '搜索', 'filter.title': '筛选结果', 'filter.clear': '清除', 'filter.city': '城市', 'filter.allCities': '所有城市',
+  'filter.type': '工作类型', 'filter.allTypes': '所有类型', 'filter.edu': '学历', 'filter.anyEdu': '不限学历', 'jobs.title': '当前开放职位', 'jobs.count': '共 {n} 个职位', 'jobs.none': '目前没有开放职位。',
+  'jobs.noMatch': '没有符合搜索条件的职位。', 'common.loading': '加载中...', 'job.verified': '已认证企业', 'job.qualification': '学历：{x}', 'job.apply': '立即申请', 'job.details': '详情',
+  'salary.range': '{min} – {max} 里亚尔', 'salary.from': '{n} 里亚尔起', 'salary.to': '最高 {n} 里亚尔', 'save.add': '收藏职位', 'save.remove': '取消收藏',
+  'v.ثانوي': '高中', 'v.دبلوم': '大专', 'v.بكالوريوس': '本科', 'v.ماجستير': '硕士', 'v.دكتوراه': '博士', 'v.دوام كامل': '全职', 'v.دوام جزئي': '兼职', 'v.عن بُعد': '远程', 'v.هجين': '混合办公', 'v.تدريب': '实习', 'v.عقد مؤقت': '临时合同',
+  'apply.heading': '申请：', 'apply.thanksTitle': '感谢你的申请！', 'apply.thanksBody': '我们已收到你对「{title}」的申请及简历。', 'apply.thanksTrack': '你可以在账户中逐步查看申请进度，每次更新都会收到邮件。',
+  'apply.thanksReminder': '如安排视频面试，会在面试前半小时提醒你。', 'apply.trackBtn': '查看申请', 'apply.ok': '好的', 'apply.needLogin': '请登录或注册后申请，只需一分钟！', 'apply.signup': '注册', 'apply.login': '登录',
+  'apply.needCv': '还差一步：完善个人信息，我们将为你生成专业简历，然后一键申请。', 'apply.completeCv': '完善信息', 'apply.sendTo': '我们会将你账户中的简历随申请发送给{company}。', 'apply.theCompany': '该企业',
+  'apply.challenge': '企业的简短实操题（可选，但能提高机会）', 'apply.answer': '在此填写你的答案', 'apply.consent': '我同意仅为本次申请与企业分享我的信息和简历。', 'apply.gapsHint': '如果你符合这些要求，请更新简历后重试。',
+  'apply.submit': '立即申请', 'apply.sending': '发送中...', 'apply.cancel': '取消', 'err.matchLow': '你的资料与该职位要求的匹配度仅为 {score}%，申请最低要求为 {min}%。', 'err.duplicate': '你已申请过该职位。',
+  'err.wrongLogin': '邮箱或密码错误。', 'err.badEmail': '邮箱格式不正确。', 'err.passwordMismatch': '两次密码不一致。', 'err.badCode': '代码错误。',
+  'auth.loginTitle': '登录', 'auth.loginSub': '求职者登录', 'auth.email': '邮箱', 'auth.password': '密码', 'auth.signIn': '登录', 'auth.forgot': '忘记密码？', 'auth.createAccount': '创建新账户', 'auth.companyQ': '代表企业？',
+  'auth.enterWithCode': '使用代码登录', 'auth.signupTitle': '创建账户', 'auth.fullName': '姓名', 'auth.passwordMin': '密码（至少 8 位）', 'auth.confirmPassword': '确认密码', 'auth.agreePre': '我同意', 'auth.and': '和',
+  'auth.create': '创建账户', 'auth.haveAccount': '已有账户？', 'auth.signInLink': '登录', 'auth.or': '或', 'co.loginTitle': '企业登录', 'co.code': '登录代码', 'co.enter': '登录', 'co.noCode': '没有代码？',
+  'co.name': '企业名称', 'co.email': '企业邮箱', 'co.send': '提交申请', 'jp.closed': '该职位已关闭', 'jp.about': '职位介绍', 'jp.skills': '所需技能', 'jp.benefits': '福利', 'jp.all': '全部职位', 'jp.city': '城市',
+  'jp.type': '工作类型', 'jp.edu': '学历', 'jp.exp': '经验', 'jp.years': '{n} 年以上', 'jp.fresh': '应届毕业生', 'jp.salary': '薪资', 'rep.open': '举报此职位', 'rep.send': '提交举报',
+  'rep.r.fake': '虚假职位', 'rep.r.misleading': '信息误导', 'rep.r.payment': '向求职者收费', 'rep.r.offensive': '冒犯性内容', 'rep.r.other': '其他原因', 'cp.verified': '✓ 已认证企业', 'cp.notVerified': '尚未认证',
+  'cp.openJobs': '开放职位（{n}）', 'about.title': '关于 Hiried', 'fc.title': '企业服务', 'legal.arabicOnly': '此页面目前仅提供阿拉伯语版本。',
+};
+export default zh;

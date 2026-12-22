@@ -7,6 +7,7 @@ import { cleanCv } from '@/lib/cv';
 import { isOwnStorageUrl } from '@/lib/storage-url';
 import { emailApplicationReceived } from '@/lib/emails';
 import { computeMatch, MIN_MATCH } from '@/lib/match';
+import { getT } from '@/lib/i18n/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { deleteRoom } from '@/lib/daily';
 import { cancelScheduledEmail } from '@/lib/email';
@@ -39,6 +40,7 @@ export async function saveCv(_prev: SaveState, formData: FormData): Promise<Save
 
 // Apply to a job with the applicant's saved CV. No ID number is asked here.
 export async function applyToJob(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
+  const { t } = await getT();
   const jobId = String(formData.get('job_id') ?? '').slice(0, 64);
   const consent = formData.get('consent') === 'on';
   const challengeAnswer = String(formData.get('challenge_answer') ?? '').trim().slice(0, 4000);
@@ -50,24 +52,24 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
 
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (profile?.role && profile.role !== 'applicant') {
-    return { error: 'التقديم على الوظائف للمتقدمين بس. حسابك حساب شركة أو أدمن.' };
+    return { error: t('err.onlyApplicants') };
   }
 
   const { data: cvRow } = await supabase.from('cvs').select('*').eq('user_id', user.id).maybeSingle();
   if (!cvRow) return { needsCv: true };
 
-  if (!consent) return { error: 'لازم توافق على مشاركة بياناتك مع الشركة عشان نرسل طلبك.' };
+  if (!consent) return { error: t('err.needConsent') };
 
   // Hiried Match at apply time: below 30% the application is refused, with the reasons.
   const { data: jobReq } = await supabase
     .from('jobs').select('id, title, city, job_type, education, skills, experience_years, is_open').eq('id', jobId).maybeSingle();
-  if (!jobReq || !jobReq.is_open) return { error: 'الوظيفة غير متاحة.' };
+  if (!jobReq || !jobReq.is_open) return { error: t('err.jobUnavailable') };
   const cvForMatch = { ...cleanCv(cvRow), years_experience: (cvRow as { years_experience?: number | null }).years_experience ?? null };
   const match = computeMatch(jobReq, cvForMatch);
   const hasRequirements = !!(jobReq.education || jobReq.experience_years || (jobReq.skills ?? []).length);
   if (hasRequirements && match.score < MIN_MATCH) {
     return {
-      error: `ملفك يطابق متطلبات هذي الوظيفة بنسبة ${match.score}٪ بس، والحد الأدنى للتقديم ${MIN_MATCH}٪.`,
+      error: t('err.matchLow', { score: match.score, min: MIN_MATCH }),
       gaps: match.gaps,
     };
   }
@@ -80,8 +82,8 @@ export async function applyToJob(_prev: ApplyState, formData: FormData): Promise
       challenge_answer: challengeAnswer || null, match_score: match.score,
     });
   if (error) {
-    if (error.code === '23505') return { error: 'قدّمت على هالوظيفة من قبل. تقدر تتابع طلبك من حسابك.' };
-    return { error: 'تعذر إرسال الطلب. حاول مرة أخرى.' };
+    if (error.code === '23505') return { error: t('err.duplicate') };
+    return { error: t('err.applyFailed') };
   }
 
   if (user.email) {

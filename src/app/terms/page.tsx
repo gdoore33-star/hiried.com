@@ -4,7 +4,7 @@ export const metadata = { title: 'الشروط والأحكام | Hiried' };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="الشروط والأحكام" updated="ديسمبر ٢٠٢٦">
+    <LegalPage title="الشروط والأحكام" updated="2026-12" arabicOnly>
       <p>باستخدامك منصة Hiried توافق على هذي الشروط. إذا ما توافق عليها، لا تستخدم المنصة.</p>
 
       <h2>المنصة</h2>

@@ -4,14 +4,16 @@ import Link from 'next/link';
 import { loginWithCode } from '@/app/company/actions';
 import type { FormState } from '@/app/auth/actions';
 import { AuthShell, Field, FormMessage, buttonClass, inputClass } from '@/app/auth/ui';
+import { useT } from '@/lib/i18n/client';
 
 export default function CompanyLoginPage() {
   const [state, action, pending] = useActionState<FormState, FormData>(loginWithCode, undefined);
+  const { t } = useT();
 
   return (
-    <AuthShell title="دخول الشركات" subtitle="أدخلوا الكود اللي وصلكم من إدارة Hiried">
+    <AuthShell title="co.loginTitle" subtitle="co.loginSub">
       <form action={action} className="space-y-4">
-        <Field label="كود الدخول">
+        <Field label="co.code">
           <input
             name="code"
             required
@@ -25,10 +27,10 @@ export default function CompanyLoginPage() {
         </Field>
         <FormMessage error={state?.error} />
         <button type="submit" disabled={pending} className={buttonClass}>
-          {pending ? 'جاري الدخول...' : 'دخول'}
+          {pending ? t('auth.signingIn') : t('co.enter')}
         </button>
         <p className="text-center text-sm text-muted">
-          ما عندكم كود؟ <Link href="/company/request" className="text-violet hover:text-violet-dark">اطلبوا تعاقد</Link>
+          {t('co.noCode')} <Link href="/company/request" className="text-violet hover:text-violet-dark">{t('auth.requestContract')}</Link>
         </p>
       </form>
     </AuthShell>
